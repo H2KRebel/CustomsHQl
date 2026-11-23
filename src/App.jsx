@@ -1,6 +1,6 @@
 import { GAMES } from './data/heroes.js';
 import { rollHeroes, rollTeams } from './lib/roll.js';
-import { compFromCounts, parseComp } from './lib/comp.js';
+import { compFromCounts, compToCounts } from './lib/comp.js';
 import { useLocalStorage } from './lib/useLocalStorage.js';
 import Players from './components/Players.jsx';
 import Bans from './components/Bans.jsx';
@@ -10,7 +10,19 @@ const GAME_ID = 'marvel-rivals';
 const game = GAMES[GAME_ID];
 const roleNames = Object.keys(game.roles);
 const compPresets = game.compPresets ?? [];
-const MAX_PER_ROLE = 12;
+const TEAM_SIZE = game.teamSize ?? 6;
+const DEFAULT_TEAM_NAMES = ['Team 1', 'Team 2'];
+
+// A team's comp: `choice` is 'any', 'custom' or a preset like '2-2-2';
+// `custom` holds the counts used when choice is 'custom'.
+function readComp(saved) {
+  const choice =
+    saved?.choice === 'any' || saved?.choice === 'custom' || compPresets.includes(saved?.choice)
+      ? saved.choice
+      : 'any';
+  const custom = roleNames.map((_, i) => saved?.custom?.[i] ?? 2);
+  return { choice, custom };
+}
 
 export default function App() {
   const [players, setPlayers] = useLocalStorage('customshq.players', []);
@@ -18,19 +30,30 @@ export default function App() {
   const [assignments, setAssignments] = useLocalStorage('customshq.assignments', {});
   const [bans, setBans] = useLocalStorage(`customshq.bans.${GAME_ID}`, []);
   const [roll, setRoll] = useLocalStorage(`customshq.roll.${GAME_ID}`, null);
-  // 'any', 'custom', or one of the game's preset comps such as '2-2-2'.
-  const [savedComp, setCompChoice] = useLocalStorage(`customshq.comp.${GAME_ID}`, 'any');
-  const [savedCustom, setCustomComp] = useLocalStorage(
-    `customshq.customComp.${GAME_ID}`,
-    roleNames.map(() => 2),
-  );
+  const [savedNames, setTeamNames] = useLocalStorage('customshq.teamNames', DEFAULT_TEAM_NAMES);
+  const [savedComps, setTeamComps] = useLocalStorage(`customshq.teamComps.${GAME_ID}`, []);
 
-  const compChoice =
-    savedComp === 'any' || savedComp === 'custom' || compPresets.includes(savedComp) ? savedComp : 'any';
-  const customComp = roleNames.map((_, i) => savedCustom[i] ?? 0);
-  const compCounts =
-    compChoice === 'any' ? null : compChoice === 'custom' ? customComp : parseComp(compChoice);
-  const compTotal = compCounts ? compCounts.reduce((sum, count) => sum + count, 0) : null;
+  // What's typed in each name box, and the name shown everywhere else (blank falls back to "Team 1").
+  const rawTeamNames = DEFAULT_TEAM_NAMES.map((_, i) => savedNames[i] ?? '');
+  const teamNames = rawTeamNames.map((name, i) => name.trim() || DEFAULT_TEAM_NAMES[i]);
+  const teamComps = DEFAULT_TEAM_NAMES.map((_, i) => readComp(savedComps[i]));
+
+  // Problems that would put more than TEAM_SIZE players on a team. Rolling teams is blocked until fixed.
+  const playerErrors = [];
+  if (players.length > TEAM_SIZE * 2) {
+    const extra = players.length - TEAM_SIZE * 2;
+    playerErrors.push(
+      `${players.length} players added, but two teams of ${TEAM_SIZE} only fit ${TEAM_SIZE * 2}. Remove ${extra} to roll teams.`,
+    );
+  }
+  [1, 2].forEach((team, i) => {
+    const locked = players.filter((player) => assignments[player] === team).length;
+    if (locked > TEAM_SIZE) {
+      playerErrors.push(
+        `${teamNames[i]} has ${locked} players locked, but a team can have at most ${TEAM_SIZE}. Move ${locked - TEAM_SIZE} to Random or the other team.`,
+      );
+    }
+  });
 
   function addPlayers(names) {
     setPlayers((current) => [...current, ...names]);
@@ -56,28 +79,44 @@ export default function App() {
     );
   }
 
-  function changeCustomComp(index, delta) {
-    setCustomComp(
-      customComp.map((count, i) => (i === index ? Math.min(MAX_PER_ROLE, Math.max(0, count + delta)) : count)),
-    );
+  function renameTeam(index, name) {
+    setTeamNames(rawTeamNames.map((current, i) => (i === index ? name : current)));
+  }
+
+  function updateComp(index, change) {
+    setTeamComps(teamComps.map((comp, i) => (i === index ? { ...comp, ...change } : comp)));
+  }
+
+  // Custom comps can't add up to more than a full team.
+  function changeCustomComp(teamIndex, roleIndex, delta) {
+    const { custom } = teamComps[teamIndex];
+    const total = custom.reduce((sum, count) => sum + count, 0);
+    if (delta > 0 && total >= TEAM_SIZE) return;
+    updateComp(teamIndex, {
+      custom: custom.map((count, i) => (i === roleIndex ? Math.max(0, count + delta) : count)),
+    });
   }
 
   // New teams clear the heroes; roll heroes afterwards.
   function handleRollTeams() {
+    if (playerErrors.length > 0) return;
     const teams = rollTeams(players, assignments).map((names) =>
       names.map((name) => ({ name, role: null, hero: null })),
     );
     setRoll({ id: Date.now(), heroesId: null, teams });
   }
 
-  // Keeps the current teams and rolls new roles and heroes, following the chosen comp.
+  // Keeps the current teams and rolls new roles and heroes, following each team's comp.
   // Players removed since the teams were rolled are left out.
   function handleRollHeroes() {
     const names = roll.teams.map((team) =>
       team.map((player) => player.name).filter((name) => players.includes(name)),
     );
-    const comp = compCounts && compFromCounts(compCounts, roleNames);
-    setRoll({ ...roll, heroesId: Date.now(), teams: rollHeroes(names, game.roles, bans, comp) });
+    const comps = teamComps.map((comp) => {
+      const counts = compToCounts(comp);
+      return counts && compFromCounts(counts, roleNames);
+    });
+    setRoll({ ...roll, heroesId: Date.now(), teams: rollHeroes(names, game.roles, bans, comps) });
   }
 
   return (
@@ -105,6 +144,8 @@ export default function App() {
         <Players
           players={players}
           assignments={assignments}
+          teamNames={teamNames}
+          errors={playerErrors}
           onAdd={addPlayers}
           onRemove={removePlayer}
           onAssign={assignTeam}
@@ -115,10 +156,13 @@ export default function App() {
           players={players}
           roleNames={roleNames}
           compPresets={compPresets}
-          compChoice={compChoice}
-          customComp={customComp}
-          compTotal={compTotal}
-          onChooseComp={setCompChoice}
+          teamSize={TEAM_SIZE}
+          teamNames={teamNames}
+          rawTeamNames={rawTeamNames}
+          teamComps={teamComps}
+          blocked={playerErrors.length > 0}
+          onRename={renameTeam}
+          onChooseComp={(teamIndex, choice) => updateComp(teamIndex, { choice })}
           onCustomCompChange={changeCustomComp}
           onRollTeams={handleRollTeams}
           onRollHeroes={handleRollHeroes}

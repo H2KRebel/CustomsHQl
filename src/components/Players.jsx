@@ -6,7 +6,7 @@ const TEAM_OPTIONS = [
   { value: 2, label: '2', name: 'Team 2' },
 ];
 
-export default function Players({ players, assignments, onAdd, onRemove, onAssign, onResetTeams }) {
+export default function Players({ players, assignments, teamNames, errors, onAdd, onRemove, onAssign, onResetTeams }) {
   const [draft, setDraft] = useState('');
   const [note, setNote] = useState('');
 
@@ -63,9 +63,17 @@ export default function Players({ players, assignments, onAdd, onRemove, onAssig
         {note || 'Separate names with commas to add several at once.'}
       </p>
 
+      {errors.map((error) => (
+        <p key={error} className="error" role="alert">
+          {error}
+        </p>
+      ))}
+
       {players.length > 0 && (
         <>
-          <p className="hint list-hint">Lock a player to team 1 or 2, or leave them on Random.</p>
+          <p className="hint list-hint">
+            Lock a player to {teamNames[0]} (1) or {teamNames[1]} (2), or leave them on Random.
+          </p>
           <ul className="player-list">
             {players.map((player) => {
               const team = assignments[player] ?? null;
@@ -80,7 +88,7 @@ export default function Players({ players, assignments, onAdd, onRemove, onAssig
                         className={option.value ? `team-option team-option-${option.value}` : 'team-option'}
                         aria-pressed={team === option.value}
                         aria-label={option.name}
-                        title={option.name}
+                        title={option.value ? `Lock to ${teamNames[option.value - 1]}` : 'Random team'}
                         onClick={() => onAssign(player, option.value)}
                       >
                         {option.label}
