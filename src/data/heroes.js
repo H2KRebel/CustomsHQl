@@ -1,0 +1,78 @@
+// Hero lists, grouped by game and then by role.
+// To add another game, add a new entry with the same shape.
+// A hero who can play several roles is listed under each of them (see Deadpool).
+// Marvel Rivals roster as of Season 11 (November 2026).
+
+export const GAMES = {
+  'marvel-rivals': {
+    name: 'Marvel Rivals',
+    // Team comps offered as presets. The numbers follow the order of `roles` below:
+    // Vanguard-Duelist-Strategist.
+    compPresets: ['2-2-2', '3-1-2', '4-0-2', '1-3-2', '2-1-3', '1-2-3', '3-0-3', '1-4-1'],
+    roles: {
+      Vanguard: [
+        'Angela',
+        'Captain America',
+        'Deadpool',
+        'Devil Dinosaur',
+        'Doctor Strange',
+        'Emma Frost',
+        'Groot',
+        'Hulk',
+        'Magneto',
+        'Peni Parker',
+        'Rogue',
+        'The Hood',
+        'The Thing',
+        'Thor',
+        'Venom',
+      ],
+      Duelist: [
+        'Black Cat',
+        'Black Panther',
+        'Black Widow',
+        'Blade',
+        'Cyclops',
+        'Daredevil',
+        'Deadpool',
+        'Elsa Bloodstone',
+        'Gorr the God Butcher',
+        'Hawkeye',
+        'Hela',
+        'Human Torch',
+        'Iron Fist',
+        'Iron Man',
+        'Magik',
+        'Mister Fantastic',
+        'Moon Knight',
+        'Namor',
+        'Phoenix',
+        'Psylocke',
+        'Scarlet Witch',
+        'Spider-Man',
+        'Squirrel Girl',
+        'Star-Lord',
+        'Storm',
+        'The Punisher',
+        'Winter Soldier',
+        'Wolverine',
+      ],
+      Strategist: [
+        'Adam Warlock',
+        'Cloak & Dagger',
+        'Deadpool',
+        'Gambit',
+        'Invisible Woman',
+        'Jeff the Land Shark',
+        'Jubilee',
+        'Loki',
+        'Luna Snow',
+        'Mantis',
+        'Nightcrawler',
+        'Rocket Raccoon',
+        'Ultron',
+        'White Fox',
+      ],
+    },
+  },
+};

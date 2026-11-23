@@ -1,0 +1,780 @@
+:root {
+  color-scheme: dark;
+
+  --bg: #0b0d12;
+  --surface: #13161d;
+  --surface-2: #1a1e27;
+  --surface-3: #232835;
+  --line: #262b37;
+  --line-strong: #363c4c;
+  --text: #eef0f4;
+  --muted: #8d95a8;
+  --accent: #ffd43b;
+  --accent-ink: #15171c;
+  --danger: #ff6b6b;
+
+  --team-1: #22d3ee;
+  --team-2: #f472b6;
+
+  --vanguard: #7aa7ff;
+  --duelist: #ff9a62;
+  --strategist: #5fe39a;
+
+  --page-width: 1440px;
+  --page-pad: clamp(1rem, 3vw, 2rem);
+  --radius: 14px;
+
+  font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Top bar */
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: var(--page-width);
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 0 var(--page-pad);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.brand-mark {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.brand-mark rect {
+  fill: var(--accent);
+}
+
+.brand-mark circle {
+  fill: var(--accent-ink);
+}
+
+.brand-suffix {
+  color: var(--muted);
+}
+
+.game-tag {
+  flex: none;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Page layout */
+
+/* Small screens stack Players, Teams, Bans so the roll button isn't buried under
+   the ban list. Wide screens put Players and Bans on the left and Teams on the right. */
+.layout {
+  display: grid;
+  gap: 1.25rem;
+  /* minmax(0, …) lets long names wrap instead of stretching the column. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'players'
+    'teams'
+    'bans';
+  align-items: start;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: var(--page-pad);
+}
+
+.players-panel {
+  grid-area: players;
+}
+
+.teams-panel {
+  grid-area: teams;
+}
+
+.bans-panel {
+  grid-area: bans;
+}
+
+@media (min-width: 1000px) {
+  .layout {
+    grid-template-columns: minmax(360px, 480px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'players teams'
+      'bans teams';
+  }
+}
+
+/* Panels */
+
+.panel {
+  padding: clamp(1.1rem, 2.5vw, 1.5rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 40px;
+  margin-bottom: 1rem;
+}
+
+.panel-head h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.panel-action {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.count {
+  padding: 0.05rem 0.55rem;
+  background: var(--surface-3);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Buttons */
+
+.button {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.button-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+
+.button-ghost {
+  min-height: 36px;
+  padding: 0 0.75rem;
+  background: none;
+  border-color: transparent;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.button-ghost:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.icon-button {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.icon-button:hover {
+  background: var(--surface-3);
+  color: var(--danger);
+}
+
+/* Roles: a colour per role, used for dots and labels. Other games fall back to muted. */
+
+.role-vanguard {
+  --role: var(--vanguard);
+}
+
+.role-duelist {
+  --role: var(--duelist);
+}
+
+.role-strategist {
+  --role: var(--strategist);
+}
+
+.role-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--role, var(--muted));
+  border-radius: 50%;
+}
+
+/* Players */
+
+.add-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.add-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 1rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 1rem;
+}
+
+.add-form input::placeholder {
+  color: var(--muted);
+}
+
+.add-form .button {
+  min-height: 48px;
+}
+
+.list-hint {
+  margin-top: 1.25rem;
+}
+
+.player-list {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.player-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+/* A locked player gets a stripe in their team's colour. */
+.player-row[data-team='1'] {
+  box-shadow: inset 3px 0 0 var(--team-1);
+}
+
+.player-row[data-team='2'] {
+  box-shadow: inset 3px 0 0 var(--team-2);
+}
+
+.player-row-name {
+  padding-left: 0.6rem;
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.team-picker {
+  display: flex;
+  padding: 3px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.team-option {
+  min-width: 38px;
+  min-height: 34px;
+  padding: 0 0.65rem;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.team-option:hover {
+  color: var(--text);
+}
+
+.team-option[aria-pressed='true'] {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.team-option-1[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--team-1) 20%, var(--surface));
+  color: var(--team-1);
+}
+
+.team-option-2[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--team-2) 20%, var(--surface));
+  color: var(--team-2);
+}
+
+/* Narrow phones: the team picker moves under the name and fills the row. */
+@media (max-width: 380px) {
+  .player-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.35rem;
+  }
+
+  .team-picker {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .team-option {
+    flex: 1;
+    min-height: 38px;
+  }
+}
+
+/* Bans */
+
+.role-group {
+  margin-top: 1.25rem;
+}
+
+.role-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.hero-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.hero {
+  min-height: 40px;
+  padding: 0 0.8rem;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.hero:hover {
+  background: var(--surface-3);
+  border-color: var(--line-strong);
+}
+
+.hero[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  color: #ffb4b4;
+  text-decoration: line-through;
+}
+
+/* Roll */
+
+/* Team comp picker */
+
+.comp {
+  margin-bottom: 1rem;
+  padding: 0.9rem;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.comp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  margin-bottom: 0.7rem;
+}
+
+.comp-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.comp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.comp-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.comp-option {
+  min-width: 64px;
+  min-height: 40px;
+  padding: 0 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.comp-option:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.comp-option[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.comp-numbers {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.comp-number {
+  color: var(--role, var(--text));
+}
+
+.comp-sep {
+  margin: 0 0.1em;
+  color: var(--muted);
+}
+
+.comp-custom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
+.stepper {
+  display: flex;
+  flex: 1 1 180px;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.3rem 0.3rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.stepper-label {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.stepper-button {
+  width: 36px;
+  height: 36px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stepper-button:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.stepper-value {
+  min-width: 1.6rem;
+  color: var(--role, var(--text));
+  font-size: 1.1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Roll buttons */
+
+.roll-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.6rem;
+}
+
+.roll-button {
+  min-height: 60px;
+  padding: 0 1rem;
+  border-radius: 12px;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.roll-teams {
+  background: var(--surface-3);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+}
+
+.roll-heroes {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: var(--accent-ink);
+}
+
+.roll-button:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.roll-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.roll-hint {
+  margin-top: 0.6rem;
+  text-align: center;
+}
+
+.empty {
+  margin-top: 1rem;
+  padding: 3rem 1.5rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.team {
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.team-1 {
+  --team: var(--team-1);
+}
+
+.team-2 {
+  --team: var(--team-2);
+}
+
+.team-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1.1rem;
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 0 3px 0 var(--team);
+}
+
+.team-comp {
+  margin-left: auto;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.team-head h3 {
+  color: var(--team);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.team-empty {
+  padding: 1.5rem 1.1rem;
+  color: var(--muted);
+}
+
+/* Name on the left, pick on the right. When the two don't fit on one line
+   (long name, narrow phone) the pick drops underneath instead of crushing the name. */
+.team li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.8rem 1.1rem;
+  animation: reveal 0.3s ease-out both;
+  animation-delay: calc(var(--order) * 50ms);
+}
+
+.team li + li {
+  border-top: 1px solid var(--line);
+}
+
+.player-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.25rem, 1rem + 0.8vw, 1.7rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.pick {
+  display: grid;
+  justify-items: end;
+  gap: 0.15rem;
+  margin-left: auto;
+  text-align: right;
+  animation: reveal 0.3s ease-out both;
+  animation-delay: calc(var(--order) * 50ms);
+}
+
+.pick-pending {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.pick-hero {
+  font-size: clamp(1.1rem, 0.95rem + 0.6vw, 1.45rem);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.pick-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--role, var(--muted));
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team li,
+  .pick {
+    animation: none;
+  }
+}
+
+/* The smallest phones: tighten the top bar so the name and tag fit on one line. */
+@media (max-width: 400px) {
+  .brand {
+    gap: 0.5rem;
+    font-size: 1.15rem;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .game-tag {
+    padding: 0.25rem 0.6rem;
+    font-size: 0.75rem;
+  }
+}
