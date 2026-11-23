@@ -1,19 +1,23 @@
 import CompPicker, { CompNumbers } from './CompPicker.jsx';
+import { compToCounts } from '../lib/comp.js';
 
 export default function Teams({
   roll,
   players,
   roleNames,
   compPresets,
-  compChoice,
-  customComp,
-  compTotal,
+  teamSize,
+  teamNames,
+  rawTeamNames,
+  teamComps,
+  blocked,
+  onRename,
   onChooseComp,
   onCustomCompChange,
   onRollTeams,
   onRollHeroes,
 }) {
-  const canRollTeams = players.length >= 2;
+  const enoughPlayers = players.length >= 2;
   // A roll saved by an older version has heroes but no heroesId.
   const heroesRolled =
     !!roll && (roll.heroesId != null || roll.teams.some((team) => team.some((player) => player.hero)));
@@ -23,9 +27,6 @@ export default function Teams({
   const playersChanged =
     roll &&
     (rolledNames.length !== players.length || rolledNames.some((name) => !players.includes(name)));
-
-  const sizeMismatch =
-    roll && compTotal !== null && roll.teams.some((team) => team.length !== compTotal);
 
   return (
     <section className="panel teams-panel">
@@ -38,21 +39,12 @@ export default function Teams({
         )}
       </div>
 
-      <CompPicker
-        roleNames={roleNames}
-        presets={compPresets}
-        choice={compChoice}
-        custom={customComp}
-        onChoose={onChooseComp}
-        onCustomChange={onCustomCompChange}
-      />
-
       <div className="roll-actions">
         <button
           type="button"
           className="roll-button roll-teams"
           onClick={onRollTeams}
-          disabled={!canRollTeams}
+          disabled={!enoughPlayers || blocked}
         >
           Roll teams
         </button>
@@ -61,44 +53,83 @@ export default function Teams({
         </button>
       </div>
 
-      {playersChanged && canRollTeams && (
+      {blocked && (
+        <p className="error roll-error" role="alert">
+          Can't roll teams yet: a team would have more than {teamSize} players. See Players to fix it.
+        </p>
+      )}
+      {!blocked && !enoughPlayers && <p className="hint roll-hint">Add at least 2 players to roll teams.</p>}
+      {!blocked && enoughPlayers && playersChanged && (
         <p className="hint roll-hint">Players have changed since these teams were rolled. Roll teams to include everyone.</p>
       )}
-      {sizeMismatch && (
-        <p className="hint roll-hint">
-          This comp is for {compTotal} per team. Extra players get any role; smaller teams drop slots at random.
-        </p>
-      )}
 
-      {!roll && (
-        <p className="empty">
-          {canRollTeams
-            ? 'Roll teams to split the players, then roll heroes to hand out roles and heroes.'
-            : 'Add at least 2 players to roll teams.'}
-        </p>
-      )}
+      <div className="teams">
+        {teamNames.map((teamName, teamIndex) => {
+          const team = roll?.teams[teamIndex] ?? null;
+          const comp = teamComps[teamIndex];
+          const counts = compToCounts(comp);
+          const compTotal = counts ? counts.reduce((sum, count) => sum + count, 0) : null;
+          const rolledCounts =
+            heroesRolled && team?.length
+              ? roleNames.map((role) => team.filter((player) => player.role === role).length)
+              : null;
 
-      {roll && (
-        // Keyed by the teams roll so the reveal animation replays when teams change.
-        <div className="teams" key={roll.id}>
-          {roll.teams.map((team, teamIndex) => (
+          return (
             <article key={teamIndex} className={`team team-${teamIndex + 1}`}>
               <div className="team-head">
-                <h3>Team {teamIndex + 1}</h3>
-                <span className="count">{team.length}</span>
-                {heroesRolled && team.length > 0 && (
-                  <span className="team-comp" title="Roles on this team">
-                    <CompNumbers
-                      counts={roleNames.map((role) => team.filter((player) => player.role === role).length)}
-                      roleNames={roleNames}
-                    />
+                <input
+                  className="team-name"
+                  value={rawTeamNames[teamIndex]}
+                  placeholder={`Team ${teamIndex + 1}`}
+                  maxLength={24}
+                  aria-label={`Name of team ${teamIndex + 1}`}
+                  title="Click to rename"
+                  onChange={(event) => onRename(teamIndex, event.target.value)}
+                />
+                {team && (
+                  <span className="count">
+                    {team.length}/{teamSize}
                   </span>
                 )}
               </div>
-              {team.length === 0 ? (
+
+              <details className="comp-details">
+                <summary>
+                  <span className="comp-summary-label">Comp</span>
+                  {counts ? <CompNumbers counts={counts} roleNames={roleNames} /> : <span>Any</span>}
+                  {!counts && rolledCounts && (
+                    <span className="comp-rolled">
+                      rolled <CompNumbers counts={rolledCounts} roleNames={roleNames} />
+                    </span>
+                  )}
+                </summary>
+                <CompPicker
+                  label={`${teamName} comp`}
+                  roleNames={roleNames}
+                  presets={compPresets}
+                  choice={comp.choice}
+                  custom={comp.custom}
+                  maxTotal={teamSize}
+                  onChoose={(choice) => onChooseComp(teamIndex, choice)}
+                  onCustomChange={(roleIndex, delta) => onCustomCompChange(teamIndex, roleIndex, delta)}
+                />
+              </details>
+
+              {team && counts && team.length > 0 && team.length !== compTotal && (
+                <p className="team-note">
+                  {team.length > compTotal
+                    ? `This comp covers ${compTotal} players; the other ${team.length - compTotal} get any role.`
+                    : `${team.length} players for a ${compTotal}-player comp; ${compTotal - team.length} role slots are dropped at random.`}
+                </p>
+              )}
+
+              {!team ? (
+                <p className="team-empty">Roll teams to fill this team.</p>
+              ) : team.length === 0 ? (
                 <p className="team-empty">No players</p>
               ) : (
-                <ul>
+                // Keyed by the teams roll so the reveal animation replays when teams change.
+                <ul key={roll.id}>
                   {team.map((player, playerIndex) => (
                     <li key={player.name} style={{ '--order': playerIndex }}>
                       <span className="player-name">{player.name}</span>
@@ -123,9 +154,9 @@ export default function Teams({
                 </ul>
               )}
             </article>
-          ))}
-        </div>
-      )}
+          );
+        })}
+      </div>
     </section>
   );
 }

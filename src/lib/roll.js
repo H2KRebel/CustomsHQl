@@ -65,6 +65,7 @@ function rollTeamHeroes(names, roles, bans, comp) {
 }
 
 // Rolls heroes for both teams, keeping the teams as they are.
-export function rollHeroes(teams, roles, bans, comp) {
-  return teams.map((names) => rollTeamHeroes(names, roles, bans, comp));
+// `comps` holds one comp per team (or null for that team's roles to be fully random).
+export function rollHeroes(teams, roles, bans, comps) {
+  return teams.map((names, i) => rollTeamHeroes(names, roles, bans, comps[i] ?? null));
 }

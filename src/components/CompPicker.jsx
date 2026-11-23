@@ -1,7 +1,5 @@
 import { parseComp } from '../lib/comp.js';
 
-const MAX_PER_ROLE = 12;
-
 // Shows counts like 2-2-2 with each number in its role's colour.
 export function CompNumbers({ counts, roleNames }) {
   return (
@@ -16,24 +14,22 @@ export function CompNumbers({ counts, roleNames }) {
   );
 }
 
-export default function CompPicker({ roleNames, presets, choice, custom, onChoose, onCustomChange }) {
+export default function CompPicker({ label, roleNames, presets, choice, custom, maxTotal, onChoose, onCustomChange }) {
   const describe = (counts) => counts.map((count, i) => `${count} ${roleNames[i]}`).join(', ');
+  const customTotal = custom.reduce((sum, count) => sum + count, 0);
 
   return (
     <div className="comp">
-      <div className="comp-head">
-        <span className="comp-title">Team comp</span>
-        <span className="comp-legend">
-          {roleNames.map((role) => (
-            <span key={role} className={`legend-item role-${role.toLowerCase()}`}>
-              <span className="role-dot" aria-hidden="true" />
-              {role}
-            </span>
-          ))}
-        </span>
+      <div className="comp-legend">
+        {roleNames.map((role) => (
+          <span key={role} className={`legend-item role-${role.toLowerCase()}`}>
+            <span className="role-dot" aria-hidden="true" />
+            {role}
+          </span>
+        ))}
       </div>
 
-      <div className="comp-options" role="group" aria-label="Team comp">
+      <div className="comp-options" role="group" aria-label={label}>
         <button
           type="button"
           className="comp-option"
@@ -66,35 +62,41 @@ export default function CompPicker({ roleNames, presets, choice, custom, onChoos
       </div>
 
       {choice === 'custom' && (
-        <div className="comp-custom">
-          {roleNames.map((role, i) => (
-            <div key={role} className={`stepper role-${role.toLowerCase()}`}>
-              <span className="stepper-label">
-                <span className="role-dot" aria-hidden="true" />
-                {role}
-              </span>
-              <button
-                type="button"
-                className="stepper-button"
-                aria-label={`Fewer ${role}`}
-                disabled={custom[i] <= 0}
-                onClick={() => onCustomChange(i, -1)}
-              >
-                −
-              </button>
-              <span className="stepper-value">{custom[i]}</span>
-              <button
-                type="button"
-                className="stepper-button"
-                aria-label={`More ${role}`}
-                disabled={custom[i] >= MAX_PER_ROLE}
-                onClick={() => onCustomChange(i, 1)}
-              >
-                +
-              </button>
-            </div>
-          ))}
-        </div>
+        <>
+          <div className="comp-custom">
+            {roleNames.map((role, i) => (
+              <div key={role} className={`stepper role-${role.toLowerCase()}`}>
+                <span className="stepper-label">
+                  <span className="role-dot" aria-hidden="true" />
+                  {role}
+                </span>
+                <button
+                  type="button"
+                  className="stepper-button"
+                  aria-label={`Fewer ${role}`}
+                  disabled={custom[i] <= 0}
+                  onClick={() => onCustomChange(i, -1)}
+                >
+                  −
+                </button>
+                <span className="stepper-value">{custom[i]}</span>
+                <button
+                  type="button"
+                  className="stepper-button"
+                  aria-label={`More ${role}`}
+                  disabled={customTotal >= maxTotal}
+                  onClick={() => onCustomChange(i, 1)}
+                >
+                  +
+                </button>
+              </div>
+            ))}
+          </div>
+          <p className="hint comp-total">
+            {customTotal} of {maxTotal} players
+            {customTotal >= maxTotal ? ' (full team)' : ''}
+          </p>
+        </>
       )}
     </div>
   );
