@@ -1,4 +1,4 @@
-// A comp is written as counts in role order, e.g. "3-1-2" -> [3, 1, 2].
+
 export function parseComp(text) {
   return text.split('-').map(Number);
 }

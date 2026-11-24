@@ -1,15 +1,8 @@
-// Hero lists, grouped by game and then by role.
-// To add another game, add a new entry with the same shape.
-// A hero who can play several roles is listed under each of them (see Deadpool).
-// Marvel Rivals roster as of Season 11 (November 2026).
-
 export const GAMES = {
   'marvel-rivals': {
     name: 'Marvel Rivals',
     teamSize: 6,
-    // Team comps offered as presets. The numbers follow the order of `roles` below:
-    // Vanguard-Duelist-Strategist.
-    compPresets: ['2-2-2', '3-1-2', '4-0-2', '1-3-2', '2-1-3', '1-2-3', '3-0-3', '1-4-1'],
+    compPresets: ['2-2-2', '3-1-2', '4-0-2', '1-3-2', '2-1-3', '1-2-3', '3-0-3', '5-0-1', '0-3-3', '0-4-2',],
     roles: {
       Vanguard: [
         'Angela',

@@ -32,6 +32,8 @@ export default function App() {
   const [roll, setRoll] = useLocalStorage(`customshq.roll.${GAME_ID}`, null);
   const [savedNames, setTeamNames] = useLocalStorage('customshq.teamNames', DEFAULT_TEAM_NAMES);
   const [savedComps, setTeamComps] = useLocalStorage(`customshq.teamComps.${GAME_ID}`, []);
+  // Player name -> heroes only that player can't roll. Global `bans` still apply to everyone.
+  const [playerBans, setPlayerBans] = useLocalStorage(`customshq.playerBans.${GAME_ID}`, {});
 
   // What's typed in each name box, and the name shown everywhere else (blank falls back to "Team 1").
   const rawTeamNames = DEFAULT_TEAM_NAMES.map((_, i) => savedNames[i] ?? '');
@@ -71,6 +73,23 @@ export default function App() {
   function removePlayer(name) {
     setPlayers((current) => current.filter((player) => player !== name));
     assignTeam(name, null);
+    clearPlayerBans(name);
+  }
+
+  function togglePlayerBan(name, hero) {
+    setPlayerBans((current) => {
+      const list = current[name] ?? [];
+      const next = list.includes(hero) ? list.filter((banned) => banned !== hero) : [...list, hero];
+      return { ...current, [name]: next };
+    });
+  }
+
+  function clearPlayerBans(name) {
+    setPlayerBans((current) => {
+      const next = { ...current };
+      delete next[name];
+      return next;
+    });
   }
 
   function toggleBan(hero) {
@@ -116,7 +135,7 @@ export default function App() {
       const counts = compToCounts(comp);
       return counts && compFromCounts(counts, roleNames);
     });
-    setRoll({ ...roll, heroesId: Date.now(), teams: rollHeroes(names, game.roles, bans, comps) });
+    setRoll({ ...roll, heroesId: Date.now(), teams: rollHeroes(names, game.roles, bans, comps, playerBans) });
   }
 
   return (
@@ -150,6 +169,11 @@ export default function App() {
           onRemove={removePlayer}
           onAssign={assignTeam}
           onResetTeams={() => setAssignments({})}
+          roles={game.roles}
+          bans={bans}
+          playerBans={playerBans}
+          onTogglePlayerBan={togglePlayerBan}
+          onClearPlayerBans={clearPlayerBans}
         />
         <Teams
           roll={roll}

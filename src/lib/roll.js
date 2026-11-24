@@ -32,40 +32,69 @@ export function rollTeams(players, assignments) {
   return teams.map(shuffle);
 }
 
-// Gives each player on one team a role and an unbanned hero from that role.
-// `comp` maps role -> how many players get it (e.g. { Vanguard: 2, Duelist: 2,
-// Strategist: 2 }), or is null for fully random roles.
-// - A team bigger than the comp gives its extra players any role.
-// - A team smaller than the comp drops slots at random.
-// - A hero is handed out once per team, the same as in the game. If a role has
-//   no heroes left (all banned or taken), that player falls back to any open role.
-function rollTeamHeroes(names, roles, bans, comp) {
+// One random attempt at handing out roles and heroes to a team.
+// Returns the picks (in the same order as `names`) and how many players
+// missed their comp slot or got no hero at all.
+function attemptTeamHeroes(names, roles, bans, comp, playerBans) {
   const slots = comp
     ? shuffle(Object.entries(comp).flatMap(([role, count]) => Array(count).fill(role)))
     : [];
-  const unavailable = new Set(bans);
-  const openHeroes = (role) => roles[role].filter((hero) => !unavailable.has(hero));
+  const taken = new Set();
+  const picks = new Array(names.length);
+  let misses = 0;
 
-  return names.map((name, index) => {
+  // Players pick in a random order so nobody always gets first choice.
+  for (const index of shuffle(names.map((_, i) => i))) {
+    const name = names[index];
+    const blocked = new Set([...bans, ...(playerBans[name] ?? [])]);
+    const openHeroes = (role) => roles[role].filter((hero) => !taken.has(hero) && !blocked.has(hero));
+
     let role = slots[index] ?? null;
     let heroes = role ? openHeroes(role) : [];
 
     if (heroes.length === 0) {
+      if (role) misses++;
       const openRoles = Object.keys(roles)
         .map((r) => [r, openHeroes(r)])
         .filter(([, list]) => list.length > 0);
-      if (openRoles.length === 0) return { name, role: null, hero: null };
+      if (openRoles.length === 0) {
+        misses++;
+        picks[index] = { name, role: null, hero: null };
+        continue;
+      }
       [role, heroes] = pick(openRoles);
     }
 
     const hero = pick(heroes);
-    unavailable.add(hero);
-    return { name, role, hero };
-  });
+    taken.add(hero);
+    picks[index] = { name, role, hero };
+  }
+
+  return { picks, misses };
+}
+
+// Gives each player on one team a role and a hero from that role.
+// - `comp` maps role -> how many players get it (e.g. { Vanguard: 2, Duelist: 2,
+//   Strategist: 2 }), or is null for fully random roles. A team bigger than the
+//   comp gives its extra players any role; a smaller team drops slots at random.
+// - `bans` are off for everyone; `playerBans[name]` are off for that player only.
+// - A hero is handed out once per team, the same as in the game.
+// Personal bans can make one arrangement fail where another works (Ana can't play
+// any Strategist, so someone else should take that slot), so this tries several
+// random arrangements and keeps the first that fits everyone. If none does, it
+// keeps the closest one, where a stuck player falls back to any role they can play.
+function rollTeamHeroes(names, roles, bans, comp, playerBans) {
+  let best = null;
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const result = attemptTeamHeroes(names, roles, bans, comp, playerBans);
+    if (result.misses === 0) return result.picks;
+    if (!best || result.misses < best.misses) best = result;
+  }
+  return best ? best.picks : [];
 }
 
 // Rolls heroes for both teams, keeping the teams as they are.
 // `comps` holds one comp per team (or null for that team's roles to be fully random).
-export function rollHeroes(teams, roles, bans, comps) {
-  return teams.map((names, i) => rollTeamHeroes(names, roles, bans, comps[i] ?? null));
+export function rollHeroes(teams, roles, bans, comps, playerBans = {}) {
+  return teams.map((names, i) => rollTeamHeroes(names, roles, bans, comps[i] ?? null, playerBans));
 }
