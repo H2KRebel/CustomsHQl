@@ -6,9 +6,84 @@ const TEAM_OPTIONS = [
   { value: 2, label: '2', name: 'Team 2' },
 ];
 
-export default function Players({ players, assignments, teamNames, errors, onAdd, onRemove, onAssign, onResetTeams }) {
+function BanIcon() {
+  return (
+    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+      <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
+      <line x1="5" y1="15" x2="15" y2="5" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  );
+}
+
+function PlayerBans({ id, player, roles, bans, playerBans, onToggle, onClear, onClose }) {
+  const allHeroes = new Set(Object.values(roles).flat());
+  const left = [...allHeroes].filter((hero) => !bans.includes(hero) && !playerBans.includes(hero)).length;
+
+  return (
+    <div className="player-bans" id={id}>
+      <div className="player-bans-head">
+        <p className="hint">
+          Heroes only <strong>{player}</strong> can't roll. {player} can still roll {left} of{' '}
+          {allHeroes.size}.
+        </p>
+        {playerBans.length > 0 && (
+          <button type="button" className="button button-ghost" onClick={onClear}>
+            Clear
+          </button>
+        )}
+        <button type="button" className="button button-ghost" onClick={onClose}>
+          Done
+        </button>
+      </div>
+
+      {Object.entries(roles).map(([role, heroes]) => (
+        <div key={role} className={`role-group role-${role.toLowerCase()}`}>
+          <h3 className="role-label">
+            <span className="role-dot" aria-hidden="true" />
+            {role}
+          </h3>
+          <div className="hero-list">
+            {heroes.map((hero) => {
+              const global = bans.includes(hero);
+              return (
+                <button
+                  key={hero}
+                  type="button"
+                  className="hero hero-small"
+                  aria-pressed={global || playerBans.includes(hero)}
+                  disabled={global}
+                  title={global ? 'Banned for everyone' : undefined}
+                  onClick={() => onToggle(hero)}
+                >
+                  {hero}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function Players({
+  players,
+  assignments,
+  teamNames,
+  errors,
+  roles,
+  bans,
+  playerBans,
+  onAdd,
+  onRemove,
+  onAssign,
+  onResetTeams,
+  onTogglePlayerBan,
+  onClearPlayerBans,
+}) {
   const [draft, setDraft] = useState('');
   const [note, setNote] = useState('');
+  const [editing, setEditing] = useState(null);
 
   const lockedCount = players.filter((player) => assignments[player]).length;
 
@@ -72,11 +147,17 @@ export default function Players({ players, assignments, teamNames, errors, onAdd
       {players.length > 0 && (
         <>
           <p className="hint list-hint">
-            Lock a player to {teamNames[0]} (1) or {teamNames[1]} (2), or leave them on Random.
+            Lock a player to {teamNames[0]} (1) or {teamNames[1]} (2), or leave them on Random. Use{' '}
+            <span className="inline-icon">
+              <BanIcon />
+            </span>{' '}
+            to ban heroes for just that player.
           </p>
           <ul className="player-list">
-            {players.map((player) => {
+            {players.map((player, index) => {
               const team = assignments[player] ?? null;
+              const personal = playerBans[player] ?? [];
+              const isEditing = editing === player;
               return (
                 <li key={player} className="player-row" data-team={team ?? undefined}>
                   <span className="player-row-name">{player}</span>
@@ -97,6 +178,19 @@ export default function Players({ players, assignments, teamNames, errors, onAdd
                   </div>
                   <button
                     type="button"
+                    className="player-ban-button"
+                    data-active={personal.length > 0 || undefined}
+                    aria-expanded={isEditing}
+                    aria-controls={`player-bans-${index}`}
+                    aria-label={`Bans for ${player}`}
+                    title={personal.length > 0 ? `${personal.length} banned for ${player}` : `Ban heroes for ${player}`}
+                    onClick={() => setEditing(isEditing ? null : player)}
+                  >
+                    <BanIcon />
+                    {personal.length > 0 && <span className="player-ban-count">{personal.length}</span>}
+                  </button>
+                  <button
+                    type="button"
                     className="icon-button"
                     onClick={() => onRemove(player)}
                     aria-label={`Remove ${player}`}
@@ -104,6 +198,18 @@ export default function Players({ players, assignments, teamNames, errors, onAdd
                   >
                     ×
                   </button>
+                  {isEditing && (
+                    <PlayerBans
+                      id={`player-bans-${index}`}
+                      player={player}
+                      roles={roles}
+                      bans={bans}
+                      playerBans={personal}
+                      onToggle={(hero) => onTogglePlayerBan(player, hero)}
+                      onClear={() => onClearPlayerBans(player)}
+                      onClose={() => setEditing(null)}
+                    />
+                  )}
                 </li>
               );
             })}

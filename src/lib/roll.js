@@ -11,10 +11,6 @@ function shuffle(items) {
   return result;
 }
 
-// Splits players into two teams of names. Players locked to a team
-// (assignments[name] is 1 or 2) stay there; everyone else is shuffled onto
-// whichever team is smaller, so the teams come out as even as the locks allow.
-// On a tie, team 1 gets the extra player.
 export function rollTeams(players, assignments) {
   const teams = [[], []];
   const unlocked = [];
@@ -32,40 +28,83 @@ export function rollTeams(players, assignments) {
   return teams.map(shuffle);
 }
 
-// Gives each player on one team a role and an unbanned hero from that role.
-// `comp` maps role -> how many players get it (e.g. { Vanguard: 2, Duelist: 2,
-// Strategist: 2 }), or is null for fully random roles.
-// - A team bigger than the comp gives its extra players any role.
-// - A team smaller than the comp drops slots at random.
-// - A hero is handed out once per team, the same as in the game. If a role has
-//   no heroes left (all banned or taken), that player falls back to any open role.
-function rollTeamHeroes(names, roles, bans, comp) {
+function attemptTeamHeroes(names, roles, bans, comp, playerBans) {
   const slots = comp
     ? shuffle(Object.entries(comp).flatMap(([role, count]) => Array(count).fill(role)))
     : [];
-  const unavailable = new Set(bans);
-  const openHeroes = (role) => roles[role].filter((hero) => !unavailable.has(hero));
+  const taken = new Set();
+  const picks = new Array(names.length);
+  let misses = 0;
 
-  return names.map((name, index) => {
+  for (const index of shuffle(names.map((_, i) => i))) {
+    const name = names[index];
+    const blocked = new Set([...bans, ...(playerBans[name] ?? [])]);
+    const openHeroes = (role) => roles[role].filter((hero) => !taken.has(hero) && !blocked.has(hero));
+
     let role = slots[index] ?? null;
     let heroes = role ? openHeroes(role) : [];
 
     if (heroes.length === 0) {
+      if (role) misses++;
       const openRoles = Object.keys(roles)
         .map((r) => [r, openHeroes(r)])
         .filter(([, list]) => list.length > 0);
-      if (openRoles.length === 0) return { name, role: null, hero: null };
+      if (openRoles.length === 0) {
+        misses++;
+        picks[index] = { name, role: null, hero: null };
+        continue;
+      }
       [role, heroes] = pick(openRoles);
     }
 
     const hero = pick(heroes);
-    unavailable.add(hero);
-    return { name, role, hero };
-  });
+    taken.add(hero);
+    picks[index] = { name, role, hero };
+  }
+
+  return { picks, misses };
 }
 
-// Rolls heroes for both teams, keeping the teams as they are.
-// `comps` holds one comp per team (or null for that team's roles to be fully random).
-export function rollHeroes(teams, roles, bans, comps) {
-  return teams.map((names, i) => rollTeamHeroes(names, roles, bans, comps[i] ?? null));
+function rollTeamHeroes(names, roles, bans, comp, playerBans) {
+  let best = null;
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const result = attemptTeamHeroes(names, roles, bans, comp, playerBans);
+    if (result.misses === 0) return result.picks;
+    if (!best || result.misses < best.misses) best = result;
+  }
+  return best ? best.picks : [];
+}
+
+export function rollPlayerHero(team, name, roles, bans, comp, playerBans = {}) {
+  const current = team.find((player) => player.name === name);
+  const teammates = team.filter((player) => player.name !== name);
+  const taken = new Set(teammates.map((player) => player.hero).filter(Boolean));
+  const blocked = new Set([...bans, ...(playerBans[name] ?? [])]);
+  const choices = (roleList) =>
+    roleList
+      .map((role) => [role, roles[role].filter((hero) => !taken.has(hero) && !blocked.has(hero) && hero !== current?.hero)])
+      .filter(([, heroes]) => heroes.length > 0);
+
+  const allRoles = Object.keys(roles);
+  let allowedRoles = allRoles;
+  if (comp) {
+    const openSlots = allRoles.filter(
+      (role) => (comp[role] ?? 0) > teammates.filter((player) => player.role === role).length,
+    );
+    if (openSlots.length > 0) allowedRoles = openSlots;
+  }
+
+  let options = choices(allowedRoles);
+  if (options.length === 0) {
+    if (current?.hero && !blocked.has(current.hero)) return { pick: { ...current }, changed: false };
+    options = choices(allRoles);
+    if (options.length === 0) return { pick: { name, role: null, hero: null }, changed: !!current?.hero };
+  }
+
+  const [role, heroes] = pick(options);
+  return { pick: { name, role, hero: pick(heroes) }, changed: true };
+}
+
+export function rollHeroes(teams, roles, bans, comps, playerBans = {}) {
+  return teams.map((names, i) => rollTeamHeroes(names, roles, bans, comps[i] ?? null, playerBans));
 }

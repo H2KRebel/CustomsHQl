@@ -75,7 +75,7 @@ button:disabled {
   outline-offset: 2px;
 }
 
-/* Top bar */
+
 
 .topbar {
   background: var(--surface);
@@ -132,19 +132,14 @@ button:disabled {
   white-space: nowrap;
 }
 
-/* Page layout */
-
-/* Small screens stack Players, Teams, Bans so the roll button isn't buried under
-   the ban list. Wide screens put Players and Bans on the left and Teams on the right. */
 .layout {
   display: grid;
   gap: 1.25rem;
-  /* minmax(0, …) lets long names wrap instead of stretching the column. */
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
+    'bans'
     'players'
-    'teams'
-    'bans';
+    'teams';
   align-items: start;
   max-width: var(--page-width);
   margin: 0 auto;
@@ -166,14 +161,11 @@ button:disabled {
 @media (min-width: 1000px) {
   .layout {
     grid-template-columns: minmax(360px, 480px) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
     grid-template-areas:
-      'players teams'
-      'bans teams';
+      'bans bans'
+      'players teams';
   }
 }
-
-/* Panels */
 
 .panel {
   padding: clamp(1.1rem, 2.5vw, 1.5rem);
@@ -215,8 +207,6 @@ button:disabled {
   color: var(--muted);
   font-size: 0.875rem;
 }
-
-/* Buttons */
 
 .button {
   min-height: 44px;
@@ -273,8 +263,6 @@ button:disabled {
   color: var(--danger);
 }
 
-/* Roles: a colour per role, used for dots and labels. Other games fall back to muted. */
-
 .role-vanguard {
   --role: var(--vanguard);
 }
@@ -294,8 +282,6 @@ button:disabled {
   background: var(--role, var(--muted));
   border-radius: 50%;
 }
-
-/* Players */
 
 .add-form {
   display: flex;
@@ -334,7 +320,7 @@ button:disabled {
 
 .player-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 0.5rem;
   padding: 0.35rem;
@@ -343,7 +329,6 @@ button:disabled {
   border-radius: 10px;
 }
 
-/* A locked player gets a stripe in their team's colour. */
 .player-row[data-team='1'] {
   box-shadow: inset 3px 0 0 var(--team-1);
 }
@@ -398,10 +383,85 @@ button:disabled {
   color: var(--team-2);
 }
 
-/* Narrow phones: the team picker moves under the name and fills the row. */
-@media (max-width: 380px) {
+.player-ban-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 0.5rem;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.player-ban-button:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.player-ban-button[data-active] {
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  color: #ffb4b4;
+}
+
+.player-ban-button[aria-expanded='true'] {
+  border-color: var(--danger);
+}
+
+.inline-icon svg {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+}
+
+.player-bans {
+  grid-column: 1 / -1;
+  margin: 0.2rem 0.25rem 0.4rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.player-bans-head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.player-bans-head .hint {
+  flex: 1;
+  margin-right: 0.5rem;
+}
+
+.player-bans-head strong {
+  color: var(--text);
+}
+
+.player-bans .role-group {
+  margin-top: 0.9rem;
+}
+
+.hero-small {
+  min-height: 36px;
+  padding: 0 0.65rem;
+  font-size: 0.85rem;
+}
+
+.hero:disabled {
+  opacity: 0.45;
+}
+
+@media (max-width: 460px) {
   .player-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     row-gap: 0.35rem;
   }
 
@@ -416,7 +476,109 @@ button:disabled {
   }
 }
 
-/* Bans */
+.bans-panel {
+  padding: 0;
+}
+
+.bans-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  min-height: 60px;
+  padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+}
+
+.bans-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+
+.bans-toggle:hover {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+
+.bans-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.chevron {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: 0.1rem;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.bans-toggle[aria-expanded='true'] .chevron {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.banned-chips {
+  display: flex;
+  flex: 1 1 300px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.banned-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 32px;
+  padding: 0 0.4rem 0 0.7rem;
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  border-radius: 999px;
+  color: #ffc9c9;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.banned-chip span {
+  width: 1.2rem;
+  color: color-mix(in srgb, var(--danger) 80%, white);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.banned-chip:hover {
+  border-color: var(--danger);
+}
+
+.bans-panel .panel-action {
+  flex: none;
+}
+
+.ban-list {
+  padding: 0.25rem 1.25rem 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.ban-list > .hint {
+  margin-top: 0.9rem;
+}
+
+@media (max-width: 640px) {
+  .banned-chips {
+    flex-basis: 100%;
+    order: 3;
+    padding-left: 0.5rem;
+  }
+}
 
 .role-group {
   margin-top: 1.25rem;
@@ -459,10 +621,6 @@ button:disabled {
   text-decoration: line-through;
 }
 
-/* Roll */
-
-/* Errors */
-
 .error {
   display: flex;
   gap: 0.6rem;
@@ -489,8 +647,6 @@ button:disabled {
   font-size: 0.8rem;
   font-weight: 900;
 }
-
-/* Team comp: a "Comp 2-2-2" pill on each team that opens the picker. */
 
 .comp-details {
   padding: 0.6rem 1.1rem;
@@ -670,8 +826,6 @@ button:disabled {
   text-align: center;
 }
 
-/* Roll buttons */
-
 .roll-actions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -710,6 +864,10 @@ button:disabled {
 .roll-hint {
   margin-top: 0.6rem;
   text-align: center;
+}
+
+.roll-hint:empty {
+  margin: 0;
 }
 
 .roll-error {
@@ -755,7 +913,6 @@ button:disabled {
   box-shadow: inset 0 3px 0 var(--team);
 }
 
-/* The team name is an input that looks like a heading until you hover or click it. */
 .team-name {
   flex: 1;
   min-width: 0;
@@ -780,7 +937,6 @@ button:disabled {
   outline: none;
 }
 
-/* A blank name falls back to "Team 1"/"Team 2", so the placeholder looks like a real name. */
 .team-name::placeholder {
   color: var(--team);
   opacity: 1;
@@ -791,8 +947,6 @@ button:disabled {
   color: var(--muted);
 }
 
-/* Name on the left, pick on the right. When the two don't fit on one line
-   (long name, narrow phone) the pick drops underneath instead of crushing the name. */
 .team li {
   display: flex;
   flex-wrap: wrap;
@@ -815,11 +969,39 @@ button:disabled {
   line-height: 1.15;
 }
 
+.pick-area {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.player-roll-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.player-roll-button:hover {
+  background: var(--surface-3);
+  border-color: var(--line-strong);
+  color: var(--accent);
+}
+
+.player-roll-button:active {
+  transform: rotate(-15deg);
+}
+
 .pick {
   display: grid;
   justify-items: end;
   gap: 0.15rem;
-  margin-left: auto;
   text-align: right;
   animation: reveal 0.3s ease-out both;
   animation-delay: calc(var(--order) * 50ms);
@@ -859,8 +1041,17 @@ button:disabled {
   }
 }
 
-/* The smallest phones: tighten the top bar so the name and tag fit on one line. */
 @media (max-width: 400px) {
+  .comp-details {
+    padding-inline: 0.7rem;
+  }
+
+  .comp-details summary {
+    gap: 0.4rem;
+    padding: 0 0.7rem;
+    font-size: 0.85rem;
+  }
+
   .brand {
     gap: 0.5rem;
     font-size: 1.15rem;
