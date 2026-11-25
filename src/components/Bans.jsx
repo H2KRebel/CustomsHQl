@@ -1,3 +1,5 @@
+import { CloseIcon, RoleIcon } from './icons.jsx';
+
 export default function Bans({ roles, bans, open, onToggleOpen, onToggle, onClear }) {
   return (
     <section className="panel bans-panel" aria-label="Bans for everyone">
@@ -16,7 +18,7 @@ export default function Bans({ roles, bans, open, onToggleOpen, onToggle, onClea
 
         <div className="banned-chips">
           {bans.length === 0 ? (
-            <span className="hint">No heroes banned for everyone.{open ? '' : ' Open to add bans.'}</span>
+            <span className="hint">No heroes banned{open ? '.' : ' — open to add some.'}</span>
           ) : (
             bans.map((hero) => (
               <button
@@ -28,7 +30,7 @@ export default function Bans({ roles, bans, open, onToggleOpen, onToggle, onClea
                 onClick={() => onToggle(hero)}
               >
                 {hero}
-                <span aria-hidden="true">×</span>
+                <CloseIcon size={10} />
               </button>
             ))
           )}
@@ -42,11 +44,11 @@ export default function Bans({ roles, bans, open, onToggleOpen, onToggle, onClea
       </div>
 
       <div id="ban-list" className="ban-list" hidden={!open}>
-        <p className="hint">Tap a hero to ban them for everyone this session.</p>
+        <p className="hint">Tap a hero to ban it for everyone.</p>
         {Object.entries(roles).map(([role, heroes]) => (
           <div key={role} className={`role-group role-${role.toLowerCase()}`}>
             <h3 className="role-label">
-              <span className="role-dot" aria-hidden="true" />
+              <RoleIcon role={role} />
               {role}
             </h3>
             <div className="hero-list">

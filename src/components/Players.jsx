@@ -1,19 +1,11 @@
 import { useState } from 'react';
+import { BanIcon, CloseIcon, RoleIcon } from './icons.jsx';
 
 const TEAM_OPTIONS = [
   { value: 1, label: '1', name: 'Team 1' },
   { value: null, label: 'Random', name: 'Random team' },
   { value: 2, label: '2', name: 'Team 2' },
 ];
-
-function BanIcon() {
-  return (
-    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-      <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
-      <line x1="5" y1="15" x2="15" y2="5" stroke="currentColor" strokeWidth="2" />
-    </svg>
-  );
-}
 
 function PlayerBans({ id, player, roles, bans, playerBans, onToggle, onClear, onClose }) {
   const allHeroes = new Set(Object.values(roles).flat());
@@ -23,8 +15,8 @@ function PlayerBans({ id, player, roles, bans, playerBans, onToggle, onClear, on
     <div className="player-bans" id={id}>
       <div className="player-bans-head">
         <p className="hint">
-          Heroes only <strong>{player}</strong> can't roll. {player} can still roll {left} of{' '}
-          {allHeroes.size}.
+          <strong>{player}</strong> can still roll {left} of {allHeroes.size} heroes. Tap a hero to ban it
+          for {player} only.
         </p>
         {playerBans.length > 0 && (
           <button type="button" className="button button-ghost" onClick={onClear}>
@@ -39,7 +31,7 @@ function PlayerBans({ id, player, roles, bans, playerBans, onToggle, onClear, on
       {Object.entries(roles).map(([role, heroes]) => (
         <div key={role} className={`role-group role-${role.toLowerCase()}`}>
           <h3 className="role-label">
-            <span className="role-dot" aria-hidden="true" />
+            <RoleIcon role={role} />
             {role}
           </h3>
           <div className="hero-list">
@@ -135,7 +127,7 @@ export default function Players({
         </button>
       </form>
       <p className="hint" role="status">
-        {note || 'Separate names with commas to add several at once.'}
+        {note || 'Add several at once with commas.'}
       </p>
 
       {errors.map((error) => (
@@ -147,11 +139,11 @@ export default function Players({
       {players.length > 0 && (
         <>
           <p className="hint list-hint">
-            Lock a player to {teamNames[0]} (1) or {teamNames[1]} (2), or leave them on Random. Use{' '}
+            Lock players to {teamNames[0]} (1) or {teamNames[1]} (2), or leave them on Random.{' '}
             <span className="inline-icon">
               <BanIcon />
             </span>{' '}
-            to ban heroes for just that player.
+            bans heroes for one player.
           </p>
           <ul className="player-list">
             {players.map((player, index) => {
@@ -196,7 +188,7 @@ export default function Players({
                     aria-label={`Remove ${player}`}
                     title="Remove"
                   >
-                    ×
+                    <CloseIcon />
                   </button>
                   {isEditing && (
                     <PlayerBans

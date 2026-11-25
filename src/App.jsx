@@ -182,12 +182,9 @@ export default function App() {
         <div className="topbar-inner">
           <h1 className="brand">
             <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-              <rect width="32" height="32" rx="8" />
-              <circle cx="10" cy="10" r="2.6" />
-              <circle cx="22" cy="10" r="2.6" />
-              <circle cx="16" cy="16" r="2.6" />
-              <circle cx="10" cy="22" r="2.6" />
-              <circle cx="22" cy="22" r="2.6" />
+              <rect width="32" height="32" rx="7" className="brand-mark-bg" />
+              <path d="M6.5 24 13 8h4.5L11 24Z" className="brand-mark-1" />
+              <path d="M14.5 24 21 8h4.5L19 24Z" className="brand-mark-2" />
             </svg>
             <span>
               Customs<span className="brand-suffix">HQ</span>

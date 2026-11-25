@@ -1,4 +1,5 @@
 import { parseComp } from '../lib/comp.js';
+import { RoleIcon } from './icons.jsx';
 
 export function CompNumbers({ counts, roleNames }) {
   return (
@@ -22,7 +23,7 @@ export default function CompPicker({ label, roleNames, presets, choice, custom, 
       <div className="comp-legend">
         {roleNames.map((role) => (
           <span key={role} className={`legend-item role-${role.toLowerCase()}`}>
-            <span className="role-dot" aria-hidden="true" />
+            <RoleIcon role={role} />
             {role}
           </span>
         ))}
@@ -71,7 +72,7 @@ export default function CompPicker({ label, roleNames, presets, choice, custom, 
       </div>
 
       {choice === 'random' && (
-        <p className="hint comp-total">Each hero roll draws one of the {presets.length} preset comps for this team.</p>
+        <p className="hint comp-total">Each hero roll draws one of the {presets.length} preset comps.</p>
       )}
 
       {choice === 'custom' && (
@@ -80,7 +81,7 @@ export default function CompPicker({ label, roleNames, presets, choice, custom, 
             {roleNames.map((role, i) => (
               <div key={role} className={`stepper role-${role.toLowerCase()}`}>
                 <span className="stepper-label">
-                  <span className="role-dot" aria-hidden="true" />
+                  <RoleIcon role={role} />
                   {role}
                 </span>
                 <button
