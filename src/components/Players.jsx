@@ -15,7 +15,6 @@ function BanIcon() {
   );
 }
 
-// The heroes one player can't roll. Heroes banned for everyone are shown but locked.
 function PlayerBans({ id, player, roles, bans, playerBans, onToggle, onClear, onClose }) {
   const allHeroes = new Set(Object.values(roles).flat());
   const left = [...allHeroes].filter((hero) => !bans.includes(hero) && !playerBans.includes(hero)).length;
@@ -84,7 +83,6 @@ export default function Players({
 }) {
   const [draft, setDraft] = useState('');
   const [note, setNote] = useState('');
-  // The player whose personal bans are open (one at a time).
   const [editing, setEditing] = useState(null);
 
   const lockedCount = players.filter((player) => assignments[player]).length;

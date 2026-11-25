@@ -1,6 +1,5 @@
 import { parseComp } from '../lib/comp.js';
 
-// Shows counts like 2-2-2 with each number in its role's colour.
 export function CompNumbers({ counts, roleNames }) {
   return (
     <span className="comp-numbers">
@@ -39,6 +38,16 @@ export default function CompPicker({ label, roleNames, presets, choice, custom, 
         >
           Any
         </button>
+        <button
+          type="button"
+          className="comp-option"
+          aria-pressed={choice === 'random'}
+          title="Draw one of the preset comps at random each time heroes are rolled"
+          disabled={presets.length === 0}
+          onClick={() => onChoose('random')}
+        >
+          Random
+        </button>
         {presets.map((preset) => (
           <button
             key={preset}
@@ -60,6 +69,10 @@ export default function CompPicker({ label, roleNames, presets, choice, custom, 
           Custom
         </button>
       </div>
+
+      {choice === 'random' && (
+        <p className="hint comp-total">Each hero roll draws one of the {presets.length} preset comps for this team.</p>
+      )}
 
       {choice === 'custom' && (
         <>

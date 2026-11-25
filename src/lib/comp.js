@@ -1,16 +1,18 @@
-
 export function parseComp(text) {
   return text.split('-').map(Number);
 }
 
-// A team's comp setting -> its counts, or null when roles are fully random.
-export function compToCounts({ choice, custom }) {
+export function compToCounts({ choice, custom }, drawn = null) {
   if (choice === 'any') return null;
+  if (choice === 'random') return drawn ? parseComp(drawn) : null;
   if (choice === 'custom') return custom;
   return parseComp(choice);
 }
 
-// [3, 1, 2] + ['Vanguard', 'Duelist', 'Strategist'] -> { Vanguard: 3, Duelist: 1, Strategist: 2 }
+export function drawComp(presets) {
+  return presets.length > 0 ? presets[Math.floor(Math.random() * presets.length)] : null;
+}
+
 export function compFromCounts(counts, roleNames) {
   return Object.fromEntries(roleNames.map((role, i) => [role, counts[i] ?? 0]));
 }

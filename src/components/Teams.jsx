@@ -1,6 +1,17 @@
 import CompPicker, { CompNumbers } from './CompPicker.jsx';
 import { compToCounts } from '../lib/comp.js';
 
+function DiceIcon() {
+  return (
+    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+      <rect x="2.5" y="2.5" width="15" height="15" rx="3.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="7" cy="7" r="1.4" fill="currentColor" />
+      <circle cx="13" cy="13" r="1.4" fill="currentColor" />
+      <circle cx="10" cy="10" r="1.4" fill="currentColor" />
+    </svg>
+  );
+}
+
 export default function Teams({
   roll,
   players,
@@ -11,18 +22,17 @@ export default function Teams({
   rawTeamNames,
   teamComps,
   blocked,
+  rollNote,
   onRename,
   onChooseComp,
   onCustomCompChange,
   onRollTeams,
   onRollHeroes,
+  onRollPlayer,
 }) {
   const enoughPlayers = players.length >= 2;
-  // A roll saved by an older version has heroes but no heroesId.
-  const heroesRolled =
-    !!roll && (roll.heroesId != null || roll.teams.some((team) => team.some((player) => player.hero)));
+  const isRolled = (player) => player.rolled ?? (roll?.heroesId != null || !!player.hero);
 
-  // Teams go stale when players are added or removed after the teams were rolled.
   const rolledNames = roll ? roll.teams.flat().map((player) => player.name) : [];
   const playersChanged =
     roll &&
@@ -62,15 +72,19 @@ export default function Teams({
       {!blocked && enoughPlayers && playersChanged && (
         <p className="hint roll-hint">Players have changed since these teams were rolled. Roll teams to include everyone.</p>
       )}
+      <p className="hint roll-hint" role="status">
+        {rollNote}
+      </p>
 
       <div className="teams">
         {teamNames.map((teamName, teamIndex) => {
           const team = roll?.teams[teamIndex] ?? null;
           const comp = teamComps[teamIndex];
-          const counts = compToCounts(comp);
+          const drawn = comp.choice === 'random' ? (roll?.drawnComps?.[teamIndex] ?? null) : null;
+          const counts = compToCounts(comp, drawn);
           const compTotal = counts ? counts.reduce((sum, count) => sum + count, 0) : null;
           const rolledCounts =
-            heroesRolled && team?.length
+            team?.some(isRolled)
               ? roleNames.map((role) => team.filter((player) => player.role === role).length)
               : null;
 
@@ -96,8 +110,13 @@ export default function Teams({
               <details className="comp-details">
                 <summary>
                   <span className="comp-summary-label">Comp</span>
-                  {counts ? <CompNumbers counts={counts} roleNames={roleNames} /> : <span>Any</span>}
-                  {!counts && rolledCounts && (
+                  {comp.choice === 'random' && <span>Random</span>}
+                  {counts ? (
+                    <CompNumbers counts={counts} roleNames={roleNames} />
+                  ) : (
+                    comp.choice !== 'random' && <span>Any</span>
+                  )}
+                  {comp.choice === 'any' && rolledCounts && (
                     <span className="comp-rolled">
                       rolled <CompNumbers counts={rolledCounts} roleNames={roleNames} />
                     </span>
@@ -128,26 +147,35 @@ export default function Teams({
               ) : team.length === 0 ? (
                 <p className="team-empty">No players</p>
               ) : (
-                // Keyed by the teams roll so the reveal animation replays when teams change.
                 <ul key={roll.id}>
                   {team.map((player, playerIndex) => (
                     <li key={player.name} style={{ '--order': playerIndex }}>
                       <span className="player-name">{player.name}</span>
-                      {/* Keyed by the heroes roll so each new pick animates in. */}
-                      <span className="pick" key={roll.heroesId ?? 'none'}>
-                        {heroesRolled ? (
-                          <>
-                            <span className="pick-hero">{player.hero ?? 'No hero left'}</span>
-                            {player.role && (
-                              <span className={`pick-role role-${player.role.toLowerCase()}`}>
-                                <span className="role-dot" aria-hidden="true" />
-                                {player.role}
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          <span className="pick-pending">Hero not rolled</span>
-                        )}
+                      <span className="pick-area">
+                        <span className="pick" key={player.rollId ?? roll.heroesId ?? 'none'}>
+                          {isRolled(player) ? (
+                            <>
+                              <span className="pick-hero">{player.hero ?? 'No hero left'}</span>
+                              {player.role && (
+                                <span className={`pick-role role-${player.role.toLowerCase()}`}>
+                                  <span className="role-dot" aria-hidden="true" />
+                                  {player.role}
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <span className="pick-pending">Hero not rolled</span>
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          className="player-roll-button"
+                          aria-label={`${isRolled(player) ? 'Re-roll' : 'Roll'} hero for ${player.name}`}
+                          title={counts ? `Re-roll ${player.name}, keeping ${teamName}'s comp` : `Re-roll ${player.name}`}
+                          onClick={() => onRollPlayer(teamIndex, player.name)}
+                        >
+                          <DiceIcon />
+                        </button>
                       </span>
                     </li>
                   ))}

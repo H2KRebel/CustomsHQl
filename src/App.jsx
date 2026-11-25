@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { GAMES } from './data/heroes.js';
-import { rollHeroes, rollTeams } from './lib/roll.js';
-import { compFromCounts, compToCounts } from './lib/comp.js';
+import { rollHeroes, rollPlayerHero, rollTeams } from './lib/roll.js';
+import { compFromCounts, compToCounts, drawComp } from './lib/comp.js';
 import { useLocalStorage } from './lib/useLocalStorage.js';
 import Players from './components/Players.jsx';
 import Bans from './components/Bans.jsx';
@@ -13,11 +14,9 @@ const compPresets = game.compPresets ?? [];
 const TEAM_SIZE = game.teamSize ?? 6;
 const DEFAULT_TEAM_NAMES = ['Team 1', 'Team 2'];
 
-// A team's comp: `choice` is 'any', 'custom' or a preset like '2-2-2';
-// `custom` holds the counts used when choice is 'custom'.
 function readComp(saved) {
   const choice =
-    saved?.choice === 'any' || saved?.choice === 'custom' || compPresets.includes(saved?.choice)
+    ['any', 'random', 'custom'].includes(saved?.choice) || compPresets.includes(saved?.choice)
       ? saved.choice
       : 'any';
   const custom = roleNames.map((_, i) => saved?.custom?.[i] ?? 2);
@@ -26,21 +25,20 @@ function readComp(saved) {
 
 export default function App() {
   const [players, setPlayers] = useLocalStorage('customshq.players', []);
-  // Player name -> 1 or 2. Anyone not listed goes on a random team.
   const [assignments, setAssignments] = useLocalStorage('customshq.assignments', {});
   const [bans, setBans] = useLocalStorage(`customshq.bans.${GAME_ID}`, []);
   const [roll, setRoll] = useLocalStorage(`customshq.roll.${GAME_ID}`, null);
   const [savedNames, setTeamNames] = useLocalStorage('customshq.teamNames', DEFAULT_TEAM_NAMES);
   const [savedComps, setTeamComps] = useLocalStorage(`customshq.teamComps.${GAME_ID}`, []);
-  // Player name -> heroes only that player can't roll. Global `bans` still apply to everyone.
   const [playerBans, setPlayerBans] = useLocalStorage(`customshq.playerBans.${GAME_ID}`, {});
+  const [bansOpen, setBansOpen] = useLocalStorage('customshq.bansOpen', false);
+  const [rollNote, setRollNote] = useState('');
 
-  // What's typed in each name box, and the name shown everywhere else (blank falls back to "Team 1").
+
   const rawTeamNames = DEFAULT_TEAM_NAMES.map((_, i) => savedNames[i] ?? '');
   const teamNames = rawTeamNames.map((name, i) => name.trim() || DEFAULT_TEAM_NAMES[i]);
   const teamComps = DEFAULT_TEAM_NAMES.map((_, i) => readComp(savedComps[i]));
 
-  // Problems that would put more than TEAM_SIZE players on a team. Rolling teams is blocked until fixed.
   const playerErrors = [];
   if (players.length > TEAM_SIZE * 2) {
     const extra = players.length - TEAM_SIZE * 2;
@@ -106,7 +104,6 @@ export default function App() {
     setTeamComps(teamComps.map((comp, i) => (i === index ? { ...comp, ...change } : comp)));
   }
 
-  // Custom comps can't add up to more than a full team.
   function changeCustomComp(teamIndex, roleIndex, delta) {
     const { custom } = teamComps[teamIndex];
     const total = custom.reduce((sum, count) => sum + count, 0);
@@ -116,26 +113,67 @@ export default function App() {
     });
   }
 
-  // New teams clear the heroes; roll heroes afterwards.
+  function compFor(teamIndex, drawn) {
+    const counts = compToCounts(teamComps[teamIndex], drawn);
+    return counts && compFromCounts(counts, roleNames);
+  }
+
+  function drawComps() {
+    return teamComps.map((comp) => (comp.choice === 'random' ? drawComp(compPresets) : null));
+  }
+
   function handleRollTeams() {
     if (playerErrors.length > 0) return;
     const teams = rollTeams(players, assignments).map((names) =>
-      names.map((name) => ({ name, role: null, hero: null })),
+      names.map((name) => ({ name, role: null, hero: null, rolled: false })),
     );
-    setRoll({ id: Date.now(), heroesId: null, teams });
+    setRollNote('');
+    setRoll({ id: Date.now(), teams });
   }
 
-  // Keeps the current teams and rolls new roles and heroes, following each team's comp.
-  // Players removed since the teams were rolled are left out.
   function handleRollHeroes() {
     const names = roll.teams.map((team) =>
       team.map((player) => player.name).filter((name) => players.includes(name)),
     );
-    const comps = teamComps.map((comp) => {
-      const counts = compToCounts(comp);
-      return counts && compFromCounts(counts, roleNames);
+    const drawnComps = drawComps();
+    const comps = drawnComps.map((drawn, i) => compFor(i, drawn));
+    const rollId = Date.now();
+    const teams = rollHeroes(names, game.roles, bans, comps, playerBans).map((team) =>
+      team.map((pick) => ({ ...pick, rolled: true, rollId })),
+    );
+    setRollNote('');
+    setRoll({ ...roll, teams, drawnComps });
+  }
+
+  function handleRollPlayer(teamIndex, name) {
+    const drawnComps = [...(roll.drawnComps ?? [null, null])];
+    if (teamComps[teamIndex].choice === 'random' && !drawnComps[teamIndex]) {
+      drawnComps[teamIndex] = drawComp(compPresets);
+    }
+    const { pick, changed } = rollPlayerHero(
+      roll.teams[teamIndex],
+      name,
+      game.roles,
+      bans,
+      compFor(teamIndex, drawnComps[teamIndex]),
+      playerBans,
+    );
+    if (changed) setRollNote('');
+    else if (pick.hero) {
+      setRollNote(`No other hero fits ${name}'s slot in ${teamNames[teamIndex]}'s comp and bans, so ${name} keeps ${pick.hero}.`);
+    } else {
+      setRollNote(`No hero is left for ${name} after bans.`);
+    }
+    if (!changed) return;
+    setRoll({
+      ...roll,
+      drawnComps,
+      teams: roll.teams.map((team, i) =>
+        i === teamIndex
+          ? team.map((player) => (player.name === name ? { ...pick, rolled: true, rollId: Date.now() } : player))
+          : team,
+      ),
     });
-    setRoll({ ...roll, heroesId: Date.now(), teams: rollHeroes(names, game.roles, bans, comps, playerBans) });
   }
 
   return (
@@ -160,6 +198,14 @@ export default function App() {
       </header>
 
       <main className="layout">
+        <Bans
+          roles={game.roles}
+          bans={bans}
+          open={bansOpen}
+          onToggleOpen={() => setBansOpen(!bansOpen)}
+          onToggle={toggleBan}
+          onClear={() => setBans([])}
+        />
         <Players
           players={players}
           assignments={assignments}
@@ -190,8 +236,9 @@ export default function App() {
           onCustomCompChange={changeCustomComp}
           onRollTeams={handleRollTeams}
           onRollHeroes={handleRollHeroes}
+          onRollPlayer={handleRollPlayer}
+          rollNote={rollNote}
         />
-        <Bans roles={game.roles} bans={bans} onToggle={toggleBan} onClear={() => setBans([])} />
       </main>
     </div>
   );

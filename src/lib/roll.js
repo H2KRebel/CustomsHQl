@@ -11,10 +11,6 @@ function shuffle(items) {
   return result;
 }
 
-// Splits players into two teams of names. Players locked to a team
-// (assignments[name] is 1 or 2) stay there; everyone else is shuffled onto
-// whichever team is smaller, so the teams come out as even as the locks allow.
-// On a tie, team 1 gets the extra player.
 export function rollTeams(players, assignments) {
   const teams = [[], []];
   const unlocked = [];
@@ -32,9 +28,6 @@ export function rollTeams(players, assignments) {
   return teams.map(shuffle);
 }
 
-// One random attempt at handing out roles and heroes to a team.
-// Returns the picks (in the same order as `names`) and how many players
-// missed their comp slot or got no hero at all.
 function attemptTeamHeroes(names, roles, bans, comp, playerBans) {
   const slots = comp
     ? shuffle(Object.entries(comp).flatMap(([role, count]) => Array(count).fill(role)))
@@ -43,7 +36,6 @@ function attemptTeamHeroes(names, roles, bans, comp, playerBans) {
   const picks = new Array(names.length);
   let misses = 0;
 
-  // Players pick in a random order so nobody always gets first choice.
   for (const index of shuffle(names.map((_, i) => i))) {
     const name = names[index];
     const blocked = new Set([...bans, ...(playerBans[name] ?? [])]);
@@ -73,16 +65,6 @@ function attemptTeamHeroes(names, roles, bans, comp, playerBans) {
   return { picks, misses };
 }
 
-// Gives each player on one team a role and a hero from that role.
-// - `comp` maps role -> how many players get it (e.g. { Vanguard: 2, Duelist: 2,
-//   Strategist: 2 }), or is null for fully random roles. A team bigger than the
-//   comp gives its extra players any role; a smaller team drops slots at random.
-// - `bans` are off for everyone; `playerBans[name]` are off for that player only.
-// - A hero is handed out once per team, the same as in the game.
-// Personal bans can make one arrangement fail where another works (Ana can't play
-// any Strategist, so someone else should take that slot), so this tries several
-// random arrangements and keeps the first that fits everyone. If none does, it
-// keeps the closest one, where a stuck player falls back to any role they can play.
 function rollTeamHeroes(names, roles, bans, comp, playerBans) {
   let best = null;
   for (let attempt = 0; attempt < 200; attempt++) {
@@ -93,8 +75,36 @@ function rollTeamHeroes(names, roles, bans, comp, playerBans) {
   return best ? best.picks : [];
 }
 
-// Rolls heroes for both teams, keeping the teams as they are.
-// `comps` holds one comp per team (or null for that team's roles to be fully random).
+export function rollPlayerHero(team, name, roles, bans, comp, playerBans = {}) {
+  const current = team.find((player) => player.name === name);
+  const teammates = team.filter((player) => player.name !== name);
+  const taken = new Set(teammates.map((player) => player.hero).filter(Boolean));
+  const blocked = new Set([...bans, ...(playerBans[name] ?? [])]);
+  const choices = (roleList) =>
+    roleList
+      .map((role) => [role, roles[role].filter((hero) => !taken.has(hero) && !blocked.has(hero) && hero !== current?.hero)])
+      .filter(([, heroes]) => heroes.length > 0);
+
+  const allRoles = Object.keys(roles);
+  let allowedRoles = allRoles;
+  if (comp) {
+    const openSlots = allRoles.filter(
+      (role) => (comp[role] ?? 0) > teammates.filter((player) => player.role === role).length,
+    );
+    if (openSlots.length > 0) allowedRoles = openSlots;
+  }
+
+  let options = choices(allowedRoles);
+  if (options.length === 0) {
+    if (current?.hero && !blocked.has(current.hero)) return { pick: { ...current }, changed: false };
+    options = choices(allRoles);
+    if (options.length === 0) return { pick: { name, role: null, hero: null }, changed: !!current?.hero };
+  }
+
+  const [role, heroes] = pick(options);
+  return { pick: { name, role, hero: pick(heroes) }, changed: true };
+}
+
 export function rollHeroes(teams, roles, bans, comps, playerBans = {}) {
   return teams.map((names, i) => rollTeamHeroes(names, roles, bans, comps[i] ?? null, playerBans));
 }
