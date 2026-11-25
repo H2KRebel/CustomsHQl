@@ -140,6 +140,7 @@ src/
     Players.jsx          player list, team locks and per-player bans
     Teams.jsx            roll buttons, team cards and results
     CompPicker.jsx       comp options (Any, Random, presets, Custom)
+    icons.jsx            role icons and other SVG icons
   lib/
     roll.js              team, hero and single-player roll logic
     comp.js              comp helpers
@@ -148,4 +149,4 @@ src/
     heroes.js            heroes, roles, comp presets and team size
 ```
 
-Built with React 19 and Vite, in plain JavaScript and CSS. There's no TypeScript, CSS framework, router or state library.
+Built with React 19 and Vite, in plain JavaScript and CSS. There's no TypeScript, CSS framework, router or state library. The fonts, Barlow and Barlow Condensed, are bundled through [Fontsource](https://fontsource.org/), so the app doesn't load anything from the internet.

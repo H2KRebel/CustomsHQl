@@ -1,16 +1,7 @@
+import { Fragment } from 'react';
 import CompPicker, { CompNumbers } from './CompPicker.jsx';
 import { compToCounts } from '../lib/comp.js';
-
-function DiceIcon() {
-  return (
-    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-      <rect x="2.5" y="2.5" width="15" height="15" rx="3.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <circle cx="7" cy="7" r="1.4" fill="currentColor" />
-      <circle cx="13" cy="13" r="1.4" fill="currentColor" />
-      <circle cx="10" cy="10" r="1.4" fill="currentColor" />
-    </svg>
-  );
-}
+import { DiceIcon, RoleIcon, ShuffleIcon } from './icons.jsx';
 
 export default function Teams({
   roll,
@@ -56,21 +47,23 @@ export default function Teams({
           onClick={onRollTeams}
           disabled={!enoughPlayers || blocked}
         >
-          Roll teams
+          <ShuffleIcon />
+          <span>Roll teams</span>
         </button>
         <button type="button" className="roll-button roll-heroes" onClick={onRollHeroes} disabled={!roll}>
-          Roll heroes
+          <DiceIcon />
+          <span>Roll heroes</span>
         </button>
       </div>
 
       {blocked && (
         <p className="error roll-error" role="alert">
-          Can't roll teams yet: a team would have more than {teamSize} players. See Players to fix it.
+          Can't roll teams: a team would have more than {teamSize} players. Fix it in Players.
         </p>
       )}
       {!blocked && !enoughPlayers && <p className="hint roll-hint">Add at least 2 players to roll teams.</p>}
       {!blocked && enoughPlayers && playersChanged && (
-        <p className="hint roll-hint">Players have changed since these teams were rolled. Roll teams to include everyone.</p>
+        <p className="hint roll-hint">Players changed since this roll. Roll teams again to include everyone.</p>
       )}
       <p className="hint roll-hint" role="status">
         {rollNote}
@@ -89,99 +82,113 @@ export default function Teams({
               : null;
 
           return (
-            <article key={teamIndex} className={`team team-${teamIndex + 1}`}>
-              <div className="team-head">
-                <input
-                  className="team-name"
-                  value={rawTeamNames[teamIndex]}
-                  placeholder={`Team ${teamIndex + 1}`}
-                  maxLength={24}
-                  aria-label={`Name of team ${teamIndex + 1}`}
-                  title="Click to rename"
-                  onChange={(event) => onRename(teamIndex, event.target.value)}
-                />
-                {team && (
-                  <span className="count">
-                    {team.length}/{teamSize}
-                  </span>
-                )}
-              </div>
-
-              <details className="comp-details">
-                <summary>
-                  <span className="comp-summary-label">Comp</span>
-                  {comp.choice === 'random' && <span>Random</span>}
-                  {counts ? (
-                    <CompNumbers counts={counts} roleNames={roleNames} />
-                  ) : (
-                    comp.choice !== 'random' && <span>Any</span>
-                  )}
-                  {comp.choice === 'any' && rolledCounts && (
-                    <span className="comp-rolled">
-                      rolled <CompNumbers counts={rolledCounts} roleNames={roleNames} />
+            <Fragment key={teamIndex}>
+              {teamIndex === 1 && (
+                <div className="versus" aria-hidden="true">
+                  <span>VS</span>
+                </div>
+              )}
+              <article className={`team team-${teamIndex + 1}`}>
+                <div className="team-head">
+                  <input
+                    className="team-name"
+                    value={rawTeamNames[teamIndex]}
+                    placeholder={`Team ${teamIndex + 1}`}
+                    maxLength={24}
+                    aria-label={`Name of team ${teamIndex + 1}`}
+                    title="Click to rename"
+                    onChange={(event) => onRename(teamIndex, event.target.value)}
+                  />
+                  {team && (
+                    <span className="count">
+                      {team.length}/{teamSize}
                     </span>
                   )}
-                </summary>
-                <CompPicker
-                  label={`${teamName} comp`}
-                  roleNames={roleNames}
-                  presets={compPresets}
-                  choice={comp.choice}
-                  custom={comp.custom}
-                  maxTotal={teamSize}
-                  onChoose={(choice) => onChooseComp(teamIndex, choice)}
-                  onCustomChange={(roleIndex, delta) => onCustomCompChange(teamIndex, roleIndex, delta)}
-                />
-              </details>
+                </div>
 
-              {team && counts && team.length > 0 && team.length !== compTotal && (
-                <p className="team-note">
-                  {team.length > compTotal
-                    ? `This comp covers ${compTotal} players; the other ${team.length - compTotal} get any role.`
-                    : `${team.length} players for a ${compTotal}-player comp; ${compTotal - team.length} role slots are dropped at random.`}
-                </p>
-              )}
-
-              {!team ? (
-                <p className="team-empty">Roll teams to fill this team.</p>
-              ) : team.length === 0 ? (
-                <p className="team-empty">No players</p>
-              ) : (
-                <ul key={roll.id}>
-                  {team.map((player, playerIndex) => (
-                    <li key={player.name} style={{ '--order': playerIndex }}>
-                      <span className="player-name">{player.name}</span>
-                      <span className="pick-area">
-                        <span className="pick" key={player.rollId ?? roll.heroesId ?? 'none'}>
-                          {isRolled(player) ? (
-                            <>
-                              <span className="pick-hero">{player.hero ?? 'No hero left'}</span>
-                              {player.role && (
-                                <span className={`pick-role role-${player.role.toLowerCase()}`}>
-                                  <span className="role-dot" aria-hidden="true" />
-                                  {player.role}
-                                </span>
-                              )}
-                            </>
-                          ) : (
-                            <span className="pick-pending">Hero not rolled</span>
-                          )}
-                        </span>
-                        <button
-                          type="button"
-                          className="player-roll-button"
-                          aria-label={`${isRolled(player) ? 'Re-roll' : 'Roll'} hero for ${player.name}`}
-                          title={counts ? `Re-roll ${player.name}, keeping ${teamName}'s comp` : `Re-roll ${player.name}`}
-                          onClick={() => onRollPlayer(teamIndex, player.name)}
-                        >
-                          <DiceIcon />
-                        </button>
+                <details className="comp-details">
+                  <summary>
+                    <span className="comp-summary-label">Comp</span>
+                    {comp.choice === 'random' && <span>Random</span>}
+                    {counts ? (
+                      <CompNumbers counts={counts} roleNames={roleNames} />
+                    ) : (
+                      comp.choice !== 'random' && <span>Any</span>
+                    )}
+                    {comp.choice === 'any' && rolledCounts && (
+                      <span className="comp-rolled">
+                        rolled <CompNumbers counts={rolledCounts} roleNames={roleNames} />
                       </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </article>
+                    )}
+                  </summary>
+                  <CompPicker
+                    label={`${teamName} comp`}
+                    roleNames={roleNames}
+                    presets={compPresets}
+                    choice={comp.choice}
+                    custom={comp.custom}
+                    maxTotal={teamSize}
+                    onChoose={(choice) => onChooseComp(teamIndex, choice)}
+                    onCustomChange={(roleIndex, delta) => onCustomCompChange(teamIndex, roleIndex, delta)}
+                  />
+                </details>
+
+                {team && counts && team.length > 0 && team.length !== compTotal && (
+                  <p className="team-note">
+                    {team.length > compTotal
+                      ? `This comp covers ${compTotal} players; the other ${team.length - compTotal} get any role.`
+                      : `${team.length} players for a ${compTotal}-player comp; ${compTotal - team.length} role slots are dropped at random.`}
+                  </p>
+                )}
+
+                {!team ? (
+                  <div className="team-empty">
+                    <p>Roll teams to fill this team.</p>
+                    <div className="ghost-slots" aria-hidden="true">
+                      {Array.from({ length: teamSize }, (_, i) => (
+                        <span key={i} style={{ '--order': i }} />
+                      ))}
+                    </div>
+                  </div>
+                ) : team.length === 0 ? (
+                  <p className="team-empty">No players</p>
+                ) : (
+                  <ul key={roll.id}>
+                    {team.map((player, playerIndex) => (
+                      <li key={player.name} style={{ '--order': playerIndex }}>
+                        <span className="player-name">{player.name}</span>
+                        <span className="pick-area">
+                          <span className="pick" key={player.rollId ?? roll.heroesId ?? 'none'}>
+                            {isRolled(player) ? (
+                              <>
+                                <span className="pick-hero">{player.hero ?? 'No hero left'}</span>
+                                {player.role && (
+                                  <span className={`pick-role role-${player.role.toLowerCase()}`}>
+                                    <RoleIcon role={player.role} />
+                                    {player.role}
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              <span className="pick-pending">Not rolled yet</span>
+                            )}
+                          </span>
+                          <button
+                            type="button"
+                            className="player-roll-button"
+                            aria-label={`${isRolled(player) ? 'Re-roll' : 'Roll'} hero for ${player.name}`}
+                            title={counts ? `Re-roll ${player.name}, keeping ${teamName}'s comp` : `Re-roll ${player.name}`}
+                            onClick={() => onRollPlayer(teamIndex, player.name)}
+                          >
+                            <DiceIcon />
+                          </button>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            </Fragment>
           );
         })}
       </div>
