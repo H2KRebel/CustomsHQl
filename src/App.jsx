@@ -1,43 +1,99 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { GAMES } from './data/heroes.js';
 import { rollHeroes, rollPlayerHero, rollTeams } from './lib/roll.js';
-import { compFromCounts, compToCounts, drawComp } from './lib/comp.js';
+import { compFromCounts, compToCounts, drawComp, parseComp } from './lib/comp.js';
 import { useLocalStorage } from './lib/useLocalStorage.js';
 import Players from './components/Players.jsx';
 import Bans from './components/Bans.jsx';
 import Teams from './components/Teams.jsx';
 
-const GAME_ID = 'marvel-rivals';
-const game = GAMES[GAME_ID];
-const roleNames = Object.keys(game.roles);
-const compPresets = game.compPresets ?? [];
-const TEAM_SIZE = game.teamSize ?? 6;
+const GAME_IDS = Object.keys(GAMES);
 const DEFAULT_TEAM_NAMES = ['Team 1', 'Team 2'];
+const DEFAULT_UNIT = { one: 'hero', many: 'heroes' };
 
-function readComp(saved) {
+function readComp(saved, game) {
+  const roleNames = Object.keys(game.roles);
+  const presets = game.compPresets ?? [];
+  const teamSize = game.teamSize ?? 6;
   const choice =
-    ['any', 'random', 'custom'].includes(saved?.choice) || compPresets.includes(saved?.choice)
+    ['any', 'random', 'custom'].includes(saved?.choice) || presets.includes(saved?.choice)
       ? saved.choice
       : 'any';
-  const custom = roleNames.map((_, i) => saved?.custom?.[i] ?? 2);
-  return { choice, custom };
+  const fallback = presets[0] ? parseComp(presets[0]) : roleNames.map(() => 0);
+  const custom = saved?.custom;
+  const fits =
+    Array.isArray(custom) &&
+    custom.length === roleNames.length &&
+    custom.reduce((sum, count) => sum + count, 0) <= teamSize;
+  return { choice, custom: fits ? custom : fallback };
 }
 
 export default function App() {
+  const [savedGame, setGame] = useLocalStorage('customshq.game', GAME_IDS[0]);
+  const gameId = GAMES[savedGame] ? savedGame : GAME_IDS[0];
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.game = gameId;
+  }, [gameId]);
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="topbar-inner">
+          <h1 className="brand">
+            <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+              <rect width="32" height="32" rx="7" className="brand-mark-bg" />
+              <path d="M6.5 24 13 8h4.5L11 24Z" className="brand-mark-1" />
+              <path d="M14.5 24 21 8h4.5L19 24Z" className="brand-mark-2" />
+            </svg>
+            <span>
+              Customs<span className="brand-suffix">HQ</span>
+            </span>
+          </h1>
+          <div className="game-switch" role="group" aria-label="Game">
+            {GAME_IDS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className="game-option"
+                aria-pressed={id === gameId}
+                onClick={() => setGame(id)}
+              >
+                {GAMES[id].name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      <Game key={gameId} gameId={gameId} />
+    </div>
+  );
+}
+
+function Game({ gameId }) {
+  const game = GAMES[gameId];
+  const roleNames = Object.keys(game.roles);
+  const compsEnabled = game.comps !== false;
+  const compPresets = compsEnabled ? (game.compPresets ?? []) : [];
+  const TEAM_SIZE = game.teamSize ?? 6;
+  const unit = game.unit ?? DEFAULT_UNIT;
+
   const [players, setPlayers] = useLocalStorage('customshq.players', []);
   const [assignments, setAssignments] = useLocalStorage('customshq.assignments', {});
-  const [bans, setBans] = useLocalStorage(`customshq.bans.${GAME_ID}`, []);
-  const [roll, setRoll] = useLocalStorage(`customshq.roll.${GAME_ID}`, null);
+  const [bans, setBans] = useLocalStorage(`customshq.bans.${gameId}`, []);
+  const [roll, setRoll] = useLocalStorage(`customshq.roll.${gameId}`, null);
   const [savedNames, setTeamNames] = useLocalStorage('customshq.teamNames', DEFAULT_TEAM_NAMES);
-  const [savedComps, setTeamComps] = useLocalStorage(`customshq.teamComps.${GAME_ID}`, []);
-  const [playerBans, setPlayerBans] = useLocalStorage(`customshq.playerBans.${GAME_ID}`, {});
+  const [savedComps, setTeamComps] = useLocalStorage(`customshq.teamComps.${gameId}`, []);
+  const [playerBans, setPlayerBans] = useLocalStorage(`customshq.playerBans.${gameId}`, {});
   const [bansOpen, setBansOpen] = useLocalStorage('customshq.bansOpen', false);
   const [rollNote, setRollNote] = useState('');
 
-
   const rawTeamNames = DEFAULT_TEAM_NAMES.map((_, i) => savedNames[i] ?? '');
   const teamNames = rawTeamNames.map((name, i) => name.trim() || DEFAULT_TEAM_NAMES[i]);
-  const teamComps = DEFAULT_TEAM_NAMES.map((_, i) => readComp(savedComps[i]));
+  const teamComps = DEFAULT_TEAM_NAMES.map((_, i) =>
+    compsEnabled ? readComp(savedComps[i], game) : { choice: 'any', custom: [] },
+  );
 
   const playerErrors = [];
   if (players.length > TEAM_SIZE * 2) {
@@ -160,9 +216,11 @@ export default function App() {
     );
     if (changed) setRollNote('');
     else if (pick.hero) {
-      setRollNote(`No other hero fits ${name}'s slot in ${teamNames[teamIndex]}'s comp and bans, so ${name} keeps ${pick.hero}.`);
+      setRollNote(
+        `No other ${unit.one} fits ${name}'s slot in ${teamNames[teamIndex]}'s comp and bans, so ${name} keeps ${pick.hero}.`,
+      );
     } else {
-      setRollNote(`No hero is left for ${name} after bans.`);
+      setRollNote(`No ${unit.one} is left for ${name} after bans.`);
     }
     if (!changed) return;
     setRoll({
@@ -177,66 +235,52 @@ export default function App() {
   }
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <h1 className="brand">
-            <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-              <rect width="32" height="32" rx="7" className="brand-mark-bg" />
-              <path d="M6.5 24 13 8h4.5L11 24Z" className="brand-mark-1" />
-              <path d="M14.5 24 21 8h4.5L19 24Z" className="brand-mark-2" />
-            </svg>
-            <span>
-              Customs<span className="brand-suffix">HQ</span>
-            </span>
-          </h1>
-          <span className="game-tag">{game.name}</span>
-        </div>
-      </header>
-
-      <main className="layout">
-        <Bans
-          roles={game.roles}
-          bans={bans}
-          open={bansOpen}
-          onToggleOpen={() => setBansOpen(!bansOpen)}
-          onToggle={toggleBan}
-          onClear={() => setBans([])}
-        />
-        <Players
-          players={players}
-          assignments={assignments}
-          teamNames={teamNames}
-          errors={playerErrors}
-          onAdd={addPlayers}
-          onRemove={removePlayer}
-          onAssign={assignTeam}
-          onResetTeams={() => setAssignments({})}
-          roles={game.roles}
-          bans={bans}
-          playerBans={playerBans}
-          onTogglePlayerBan={togglePlayerBan}
-          onClearPlayerBans={clearPlayerBans}
-        />
-        <Teams
-          roll={roll}
-          players={players}
-          roleNames={roleNames}
-          compPresets={compPresets}
-          teamSize={TEAM_SIZE}
-          teamNames={teamNames}
-          rawTeamNames={rawTeamNames}
-          teamComps={teamComps}
-          blocked={playerErrors.length > 0}
-          onRename={renameTeam}
-          onChooseComp={(teamIndex, choice) => updateComp(teamIndex, { choice })}
-          onCustomCompChange={changeCustomComp}
-          onRollTeams={handleRollTeams}
-          onRollHeroes={handleRollHeroes}
-          onRollPlayer={handleRollPlayer}
-          rollNote={rollNote}
-        />
-      </main>
-    </div>
+    <main className="layout">
+      <Bans
+        roles={game.roles}
+        bans={bans}
+        unit={unit}
+        open={bansOpen}
+        onToggleOpen={() => setBansOpen(!bansOpen)}
+        onToggle={toggleBan}
+        onClear={() => setBans([])}
+      />
+      <Players
+        players={players}
+        assignments={assignments}
+        teamNames={teamNames}
+        errors={playerErrors}
+        onAdd={addPlayers}
+        onRemove={removePlayer}
+        onAssign={assignTeam}
+        onResetTeams={() => setAssignments({})}
+        roles={game.roles}
+        bans={bans}
+        unit={unit}
+        playerBans={playerBans}
+        onTogglePlayerBan={togglePlayerBan}
+        onClearPlayerBans={clearPlayerBans}
+      />
+      <Teams
+        roll={roll}
+        compsEnabled={compsEnabled}
+        players={players}
+        roleNames={roleNames}
+        compPresets={compPresets}
+        teamSize={TEAM_SIZE}
+        teamNames={teamNames}
+        rawTeamNames={rawTeamNames}
+        teamComps={teamComps}
+        unit={unit}
+        blocked={playerErrors.length > 0}
+        onRename={renameTeam}
+        onChooseComp={(teamIndex, choice) => updateComp(teamIndex, { choice })}
+        onCustomCompChange={changeCustomComp}
+        onRollTeams={handleRollTeams}
+        onRollHeroes={handleRollHeroes}
+        onRollPlayer={handleRollPlayer}
+        rollNote={rollNote}
+      />
+    </main>
   );
 }

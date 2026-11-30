@@ -8,6 +8,22 @@ const ROLE_PATHS = {
     </>
   ),
   Strategist: <path d="M7.6 2.5h4.8v5.1h5.1v4.8h-5.1v5.1H7.6v-5.1H2.5V7.6h5.1V2.5Z" />,
+  Initiator: (
+    <>
+      <path
+        fillRule="evenodd"
+        d="M10 4.2c-4.3 0-7.4 3.2-8.5 5.8 1.1 2.6 4.2 5.8 8.5 5.8s7.4-3.2 8.5-5.8c-1.1-2.6-4.2-5.8-8.5-5.8Zm0 9.3a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"
+      />
+      <circle cx="10" cy="10" r="1.7" />
+    </>
+  ),
+  Controller: <path d="M5.8 16h8.6a3.8 3.8 0 0 0 .6-7.5 5 5 0 0 0-9.6-1.2A4.4 4.4 0 0 0 5.8 16Z" />,
+  Sentinel: (
+    <>
+      <path d="M6.4 8.5V6.6a3.6 3.6 0 0 1 7.2 0v1.9" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path fillRule="evenodd" d="M5.5 8.5h9a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 16v-6a1.5 1.5 0 0 1 1.5-1.5Zm4.5 3a1.3 1.3 0 0 0-.7 2.4v1.4h1.4v-1.4a1.3 1.3 0 0 0-.7-2.4Z" />
+    </>
+  ),
 };
 
 export function RoleIcon({ role, className = 'role-icon' }) {

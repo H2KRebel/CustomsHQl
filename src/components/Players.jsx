@@ -7,7 +7,7 @@ const TEAM_OPTIONS = [
   { value: 2, label: '2', name: 'Team 2' },
 ];
 
-function PlayerBans({ id, player, roles, bans, playerBans, onToggle, onClear, onClose }) {
+function PlayerBans({ id, player, roles, bans, unit, playerBans, onToggle, onClear, onClose }) {
   const allHeroes = new Set(Object.values(roles).flat());
   const left = [...allHeroes].filter((hero) => !bans.includes(hero) && !playerBans.includes(hero)).length;
 
@@ -15,8 +15,8 @@ function PlayerBans({ id, player, roles, bans, playerBans, onToggle, onClear, on
     <div className="player-bans" id={id}>
       <div className="player-bans-head">
         <p className="hint">
-          <strong>{player}</strong> can still roll {left} of {allHeroes.size} heroes. Tap a hero to ban it
-          for {player} only.
+          <strong>{player}</strong> can still roll {left} of {allHeroes.size} {unit.many}. Tap {unit.many} to
+          ban them for {player} only.
         </p>
         {playerBans.length > 0 && (
           <button type="button" className="button button-ghost" onClick={onClear}>
@@ -64,6 +64,7 @@ export default function Players({
   teamNames,
   errors,
   roles,
+  unit,
   bans,
   playerBans,
   onAdd,
@@ -143,7 +144,7 @@ export default function Players({
             <span className="inline-icon">
               <BanIcon />
             </span>{' '}
-            bans heroes for one player.
+            bans {unit.many} for one player.
           </p>
           <ul className="player-list">
             {players.map((player, index) => {
@@ -175,7 +176,7 @@ export default function Players({
                     aria-expanded={isEditing}
                     aria-controls={`player-bans-${index}`}
                     aria-label={`Bans for ${player}`}
-                    title={personal.length > 0 ? `${personal.length} banned for ${player}` : `Ban heroes for ${player}`}
+                    title={personal.length > 0 ? `${personal.length} banned for ${player}` : `Ban ${unit.many} for ${player}`}
                     onClick={() => setEditing(isEditing ? null : player)}
                   >
                     <BanIcon />
@@ -195,6 +196,7 @@ export default function Players({
                       id={`player-bans-${index}`}
                       player={player}
                       roles={roles}
+                      unit={unit}
                       bans={bans}
                       playerBans={personal}
                       onToggle={(hero) => onTogglePlayerBan(player, hero)}

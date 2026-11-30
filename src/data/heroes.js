@@ -2,6 +2,7 @@ export const GAMES = {
   'marvel-rivals': {
     name: 'Marvel Rivals',
     teamSize: 6,
+    unit: { one: 'hero', many: 'heroes' },
     compPresets: ['2-2-2', '3-1-2', '4-0-2', '1-3-2', '2-1-3', '1-2-3', '3-0-3', '5-0-1', '0-3-3', '0-4-2',],
     roles: {
       Vanguard: [
@@ -67,6 +68,18 @@ export const GAMES = {
         'Ultron',
         'White Fox',
       ],
+    },
+  },
+  valorant: {
+    name: 'Valorant',
+    teamSize: 5,
+    unit: { one: 'agent', many: 'agents' },
+    comps: false,
+    roles: {
+      Duelist: ['Hush', 'Iso', 'Jett', 'Neon', 'Phoenix', 'Raze', 'Reyna', 'Waylay', 'Yoru'],
+      Initiator: ['Breach', 'Fade', 'Gekko', 'KAY/O', 'Skye', 'Sova', 'Tejo'],
+      Controller: ['Astra', 'Brimstone', 'Clove', 'Harbor', 'Miks', 'Omen', 'Viper'],
+      Sentinel: ['Chamber', 'Cypher', 'Deadlock', 'Killjoy', 'Sage', 'Veto', 'Vyse'],
     },
   },
 };
