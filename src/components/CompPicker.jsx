@@ -14,7 +14,17 @@ export function CompNumbers({ counts, roleNames }) {
   );
 }
 
-export default function CompPicker({ label, roleNames, presets, choice, custom, maxTotal, onChoose, onCustomChange }) {
+export default function CompPicker({
+  label,
+  unit,
+  roleNames,
+  presets,
+  choice,
+  custom,
+  maxTotal,
+  onChoose,
+  onCustomChange,
+}) {
   const describe = (counts) => counts.map((count, i) => `${count} ${roleNames[i]}`).join(', ');
   const customTotal = custom.reduce((sum, count) => sum + count, 0);
 
@@ -43,7 +53,7 @@ export default function CompPicker({ label, roleNames, presets, choice, custom, 
           type="button"
           className="comp-option"
           aria-pressed={choice === 'random'}
-          title="Draw one of the preset comps at random each time heroes are rolled"
+          title={`Draw one of the preset comps at random each time ${unit.many} are rolled`}
           disabled={presets.length === 0}
           onClick={() => onChoose('random')}
         >
@@ -72,7 +82,7 @@ export default function CompPicker({ label, roleNames, presets, choice, custom, 
       </div>
 
       {choice === 'random' && (
-        <p className="hint comp-total">Each hero roll draws one of the {presets.length} preset comps.</p>
+        <p className="hint comp-total">Each {unit.one} roll draws one of the {presets.length} preset comps.</p>
       )}
 
       {choice === 'custom' && (

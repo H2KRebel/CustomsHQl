@@ -13,6 +13,7 @@
   --muted: #8b93a7;
   --faint: #5b6376;
   --accent: #ffd84a;
+  --accent-hi: #ffe678;
   --accent-ink: #0a0b0f;
   --danger: #ff4d5e;
 
@@ -22,6 +23,9 @@
   --vanguard: #6ea8ff;
   --duelist: #ff8052;
   --strategist: #3ee58f;
+  --initiator: #c38bff;
+  --controller: #59b8ff;
+  --sentinel: #3ee58f;
 
   --font: 'Barlow', system-ui, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
@@ -36,6 +40,12 @@
   scrollbar-color: #2a2f3b transparent;
 }
 
+:root[data-game='valorant'] {
+  --accent: #ff4655;
+  --accent-hi: #ff7782;
+  --team-2: #ffb347;
+}
+
 *,
 *::before,
 *::after {
@@ -47,8 +57,8 @@ body {
   margin: 0;
   background-color: var(--bg);
   background-image:
-    radial-gradient(900px 420px at 6% -140px, rgba(34, 211, 238, 0.11), transparent 70%),
-    radial-gradient(900px 420px at 94% -140px, rgba(255, 79, 154, 0.1), transparent 70%);
+    radial-gradient(900px 420px at 6% -140px, color-mix(in srgb, var(--team-1) 11%, transparent), transparent 70%),
+    radial-gradient(900px 420px at 94% -140px, color-mix(in srgb, var(--team-2) 10%, transparent), transparent 70%);
   background-repeat: no-repeat;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
@@ -68,7 +78,7 @@ body::before {
 }
 
 ::selection {
-  background: rgba(255, 216, 74, 0.35);
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 h1,
@@ -168,30 +178,55 @@ button:disabled {
   color: var(--accent);
 }
 
-.game-tag {
-  display: inline-flex;
+.game-switch {
+  display: flex;
   flex: none;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.85rem;
+  gap: 2px;
+  padding: 3px;
   background: var(--glass);
   border: 1px solid var(--line);
   border-radius: 999px;
-  color: var(--muted);
-  font-family: var(--font-display);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  white-space: nowrap;
 }
 
-.game-tag::before {
+.game-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 34px;
+  padding: 0 0.85rem;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+
+.game-option::before {
   content: '';
   width: 6px;
   height: 6px;
-  background: var(--accent);
+  background: var(--faint);
   border-radius: 50%;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.game-option:hover {
+  color: var(--text);
+}
+
+.game-option[aria-pressed='true'] {
+  background: var(--glass-3);
+  color: var(--text);
+}
+
+.game-option[aria-pressed='true']::before {
+  background: var(--accent);
   box-shadow: 0 0 8px var(--accent);
 }
 
@@ -327,8 +362,8 @@ button:disabled {
 }
 
 .button-primary:hover:not(:disabled) {
-  background: #ffe36f;
-  border-color: #ffe36f;
+  background: var(--accent-hi);
+  border-color: var(--accent-hi);
 }
 
 .button-ghost {
@@ -374,6 +409,18 @@ button:disabled {
 
 .role-strategist {
   --role: var(--strategist);
+}
+
+.role-initiator {
+  --role: var(--initiator);
+}
+
+.role-controller {
+  --role: var(--controller);
+}
+
+.role-sentinel {
+  --role: var(--sentinel);
 }
 
 .role-icon {
@@ -436,9 +483,9 @@ button:disabled {
 }
 
 .add-form input:focus {
-  border-color: rgba(255, 216, 74, 0.7);
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(255, 216, 74, 0.14);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .add-form .button {
@@ -822,9 +869,9 @@ button:disabled {
 }
 
 .roll-heroes::before {
-  background: linear-gradient(180deg, #ffe678, var(--accent));
+  background: linear-gradient(180deg, var(--accent-hi), var(--accent));
   box-shadow:
-    0 12px 32px -12px rgba(255, 216, 74, 0.6),
+    0 12px 32px -12px color-mix(in srgb, var(--accent) 60%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
@@ -834,7 +881,7 @@ button:disabled {
 
 .roll-heroes:hover:not(:disabled)::before {
   box-shadow:
-    0 16px 38px -12px rgba(255, 216, 74, 0.8),
+    0 16px 38px -12px color-mix(in srgb, var(--accent) 80%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
@@ -1081,7 +1128,7 @@ button:disabled {
 
 .comp-options {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   gap: 0.35rem;
 }
 
@@ -1106,7 +1153,7 @@ button:disabled {
 }
 
 .comp-option[aria-pressed='true'] {
-  background: rgba(255, 216, 74, 0.1);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
   border-color: var(--accent);
   color: var(--text);
 }
@@ -1333,8 +1380,8 @@ button:disabled {
 }
 
 .player-roll-button:hover {
-  background: rgba(255, 216, 74, 0.07);
-  border-color: rgba(255, 216, 74, 0.5);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
   color: var(--accent);
 }
 
@@ -1374,6 +1421,24 @@ button:disabled {
   }
 }
 
+@media (max-width: 560px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    row-gap: 0.55rem;
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+  }
+
+  .game-switch {
+    flex: 1 1 100%;
+  }
+
+  .game-option {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
 @media (max-width: 640px) {
   .banned-chips {
     flex-basis: 100%;
@@ -1410,10 +1475,10 @@ button:disabled {
     height: 30px;
   }
 
-  .game-tag {
-    padding: 0.25rem 0.6rem;
+  .game-option {
+    padding: 0 0.6rem;
     font-size: 0.72rem;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
   }
 
   .comp-details {

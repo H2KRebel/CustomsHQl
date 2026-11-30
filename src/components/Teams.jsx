@@ -5,8 +5,10 @@ import { DiceIcon, RoleIcon, ShuffleIcon } from './icons.jsx';
 
 export default function Teams({
   roll,
+  compsEnabled,
   players,
   roleNames,
+  unit,
   compPresets,
   teamSize,
   teamNames,
@@ -52,7 +54,7 @@ export default function Teams({
         </button>
         <button type="button" className="roll-button roll-heroes" onClick={onRollHeroes} disabled={!roll}>
           <DiceIcon />
-          <span>Roll heroes</span>
+          <span>Roll {unit.many}</span>
         </button>
       </div>
 
@@ -106,32 +108,35 @@ export default function Teams({
                   )}
                 </div>
 
-                <details className="comp-details">
-                  <summary>
-                    <span className="comp-summary-label">Comp</span>
-                    {comp.choice === 'random' && <span>Random</span>}
-                    {counts ? (
-                      <CompNumbers counts={counts} roleNames={roleNames} />
-                    ) : (
-                      comp.choice !== 'random' && <span>Any</span>
-                    )}
-                    {comp.choice === 'any' && rolledCounts && (
-                      <span className="comp-rolled">
-                        rolled <CompNumbers counts={rolledCounts} roleNames={roleNames} />
-                      </span>
-                    )}
-                  </summary>
-                  <CompPicker
-                    label={`${teamName} comp`}
-                    roleNames={roleNames}
-                    presets={compPresets}
-                    choice={comp.choice}
-                    custom={comp.custom}
-                    maxTotal={teamSize}
-                    onChoose={(choice) => onChooseComp(teamIndex, choice)}
-                    onCustomChange={(roleIndex, delta) => onCustomCompChange(teamIndex, roleIndex, delta)}
-                  />
-                </details>
+                {compsEnabled && (
+                  <details className="comp-details">
+                    <summary>
+                      <span className="comp-summary-label">Comp</span>
+                      {comp.choice === 'random' && <span>Random</span>}
+                      {counts ? (
+                        <CompNumbers counts={counts} roleNames={roleNames} />
+                      ) : (
+                        comp.choice !== 'random' && <span>Any</span>
+                      )}
+                      {comp.choice === 'any' && rolledCounts && (
+                        <span className="comp-rolled">
+                          rolled <CompNumbers counts={rolledCounts} roleNames={roleNames} />
+                        </span>
+                      )}
+                    </summary>
+                    <CompPicker
+                      label={`${teamName} comp`}
+                      unit={unit}
+                      roleNames={roleNames}
+                      presets={compPresets}
+                      choice={comp.choice}
+                      custom={comp.custom}
+                      maxTotal={teamSize}
+                      onChoose={(choice) => onChooseComp(teamIndex, choice)}
+                      onCustomChange={(roleIndex, delta) => onCustomCompChange(teamIndex, roleIndex, delta)}
+                    />
+                  </details>
+                )}
 
                 {team && counts && team.length > 0 && team.length !== compTotal && (
                   <p className="team-note">
@@ -161,7 +166,7 @@ export default function Teams({
                           <span className="pick" key={player.rollId ?? roll.heroesId ?? 'none'}>
                             {isRolled(player) ? (
                               <>
-                                <span className="pick-hero">{player.hero ?? 'No hero left'}</span>
+                                <span className="pick-hero">{player.hero ?? `No ${unit.one} left`}</span>
                                 {player.role && (
                                   <span className={`pick-role role-${player.role.toLowerCase()}`}>
                                     <RoleIcon role={player.role} />
@@ -176,7 +181,7 @@ export default function Teams({
                           <button
                             type="button"
                             className="player-roll-button"
-                            aria-label={`${isRolled(player) ? 'Re-roll' : 'Roll'} hero for ${player.name}`}
+                            aria-label={`${isRolled(player) ? 'Re-roll' : 'Roll'} ${unit.one} for ${player.name}`}
                             title={counts ? `Re-roll ${player.name}, keeping ${teamName}'s comp` : `Re-roll ${player.name}`}
                             onClick={() => onRollPlayer(teamIndex, player.name)}
                           >
