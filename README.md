@@ -19,7 +19,7 @@ It runs entirely in the browser: no accounts, no server, no database. Your playe
 
 ## Getting started
 
-You need [Node.js](https://nodejs.org/) 20.19+ or 22.12+.
+You need [Node.js](https://nodejs.org/) 20.9 or newer.
 
 From the project folder:
 
@@ -28,15 +28,9 @@ npm install
 npm run dev
 ```
 
-Then open <http://localhost:5173/>.
+Then open <http://localhost:3000/>.
 
-To open it on your phone too (same Wi-Fi), start it with:
-
-```bash
-npm run dev -- --host
-```
-
-The terminal then shows a **Network** address, such as `http://192.168.1.6:5173/`. Open that address on your phone.
+To open it on your phone too (same Wi-Fi), use the **Network** address the terminal prints, such as `http://192.168.1.6:3000/`.
 
 ## How to use it
 
@@ -99,7 +93,7 @@ Everything is saved in your browser's local storage under keys starting with `cu
 
 ## Changing heroes, agents, comps or team size
 
-All game data lives in [`src/data/heroes.js`](src/data/heroes.js), with one entry per game:
+All game data lives in [`src/data/heroes.ts`](src/data/heroes.ts), with one entry per game. The `Game` type in [`src/lib/types.ts`](src/lib/types.ts) describes the shape, so TypeScript flags a missing or misspelled field:
 
 ```js
 export const GAMES = {
@@ -145,37 +139,74 @@ Heroes and agents added later need to be added by hand.
 
 Add a new entry to `GAMES` with the same shape. It shows up in the game switch automatically.
 
-- **Roles:** each role gets its colour from a `.role-<name>` class in [`src/styles.css`](src/styles.css) and its icon from [`src/components/icons.jsx`](src/components/icons.jsx). A role without one falls back to a plain dot.
+- **Roles:** each role gets its colour from a `.role-<name>` class in [`src/app/app.css`](src/app/app.css).
+- **Icons:** with `icons: true`, the app shows portraits from `public/icons/<game>/heroes/<name>.webp` and role icons from `public/icons/<game>/roles/<role>.png`. File names are the hero or role in lowercase with dashes (`Cloak & Dagger` → `cloak-and-dagger`), and role icons should be white on transparent, since the app tints them. Without `icons: true`, there are no portraits and roles get simple built-in symbols.
 - **Accent colour:** to give the game its own accent like Valorant's red, add a `:root[data-game='<key>']` block in the stylesheet.
 
-## Building for hosting
+## Icons and artwork
+
+- **Marvel Rivals:** hero portraits from the community collection [plasmuhpcx/rivals-icons](https://github.com/plasmuhpcx/rivals-icons), matched by hand against the named icons on the [Marvel Rivals Wiki](https://marvelrivals.wiki.gg/wiki/Category:Hero_icons). Hulk's portrait shows Bruce Banner, as it does in the game. The role icons are the game's own, cross-checked against the wiki.
+- **Valorant:** agent portraits and role icons from [valorant-api.com](https://valorant-api.com/), the community API that serves Riot's game files.
+- **App icons:** `favicon.ico`, `icon.svg`, the Apple touch icon and the home-screen icons, including a maskable one, are all made from the CustomsHQ logo. Phones get the home-screen icons through the web manifest.
+
+The images are saved in `public/icons/` as small WebP files (about 8 KB each), so the app doesn't load anything from those sites. The artwork belongs to NetEase Games, Marvel and Riot Games. Riot's terms for fan projects require the "isn't endorsed by Riot Games" notice in the footer, so keep it if you change the footer.
+
+## Scripts
 
 ```bash
-npm run build     # outputs static files to dist/
-npm run preview   # serves dist/ locally to check the build
+npm run dev         # development server with hot reload
+npm run build       # production build (also type-checks)
+npm start           # serves the production build
+npm run typecheck   # TypeScript check only
 ```
 
-`dist/` is plain HTML, CSS and JavaScript, so it can be served from any static host.
+## Deploying
+
+The site is set up for [Vercel](https://vercel.com/). [`vercel.json`](vercel.json) tells Vercel the project is Next.js, so pushes deploy without changing any project settings.
+
+Commits need an author email that belongs to the GitHub account linked to Vercel, or Vercel's free plan blocks the deployment.
 
 ## Project structure
 
 ```
 src/
-  main.jsx               entry point
-  App.jsx                game switch, app state, saving, and roll handlers
-  styles.css             all styles
+  app/
+    layout.tsx           page shell: fonts, title, footer
+    page.tsx             the home page
+    globals.css          Tailwind setup and theme colours
+    app.css              the app's design styles
+    icon.svg             favicon for modern browsers
+    favicon.ico          favicon for older browsers
+    apple-icon.png       icon for iPhone and iPad home screens
+    manifest.ts          web manifest with home-screen icons
   components/
-    Bans.jsx             ban bar and hero list (bans for everyone)
-    Players.jsx          player list, team locks and per-player bans
-    Teams.jsx            roll buttons, team cards and results
-    CompPicker.jsx       comp options (Any, Random, presets, Custom)
-    icons.jsx            role icons and other SVG icons
+    ClientApp.tsx        loads the app in the browser (it saves to local storage)
+    GameContext.tsx      tells icons which game is showing
+    App.tsx              game switch, app state, saving, and roll handlers
+    Bans.tsx             ban bar and hero list (bans for everyone)
+    Players.tsx          player list, team locks and per-player bans
+    Teams.tsx            roll buttons, team cards and results
+    CompPicker.tsx       comp options (Any, Random, presets, Custom)
+    Footer.tsx           "Made by" footer with the GitHub link
+    icons.tsx            role icons, hero portraits and other icons
   lib/
-    roll.js              team, hero and single-player roll logic
-    comp.js              comp helpers
-    useLocalStorage.js   state that saves to the browser
+    types.ts             shared TypeScript types
+    icons.ts             file paths for portraits and role icons
+    roll.ts              team, hero and single-player roll logic
+    comp.ts              comp helpers
+    useLocalStorage.ts   state that saves to the browser
   data/
-    heroes.js            each game's heroes or agents, roles, comp presets and team size
+    heroes.ts            each game's heroes or agents, roles, comp presets and team size
+public/
+  icons/
+    marvel-rivals/       hero portraits and role icons
+    valorant/            agent portraits and role icons
+    app/                 home-screen icons
 ```
 
-Built with React 19 and Vite, in plain JavaScript and CSS. There's no TypeScript, CSS framework, router or state library. The fonts, Barlow and Barlow Condensed, are bundled through [Fontsource](https://fontsource.org/), so the app doesn't load anything from the internet.
+## Built with
+
+- [Next.js](https://nextjs.org/) 16 (App Router) and React 19
+- [TypeScript](https://www.typescriptlang.org/) in strict mode
+- [Tailwind CSS](https://tailwindcss.com/) 4. The theme in `globals.css` maps the app's colours and fonts to Tailwind names (`text-accent`, `border-line`, `font-condensed`, and so on). The footer is built with Tailwind classes, and the app's design styles live in `app.css`, loaded into Tailwind's `components` layer so utilities can override them.
+- Barlow and Barlow Condensed fonts through `next/font`, which self-hosts them, so visitors' browsers never contact Google.
