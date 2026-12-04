@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+@import './app.css' layer(components);
+
+@theme inline {
+  --color-accent: var(--accent);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-glass: var(--glass);
+  --color-team-1: var(--team-1);
+  --color-team-2: var(--team-2);
+  --font-sans: var(--font);
+  --font-condensed: var(--font-display);
+}
