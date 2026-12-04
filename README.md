@@ -106,11 +106,11 @@ export const GAMES = {
     name: 'Marvel Rivals',
     teamSize: 6,
     unit: { one: 'hero', many: 'heroes' },
-    compPresets: ['2-2-2', '3-1-2', /* ... */],
+    compPresets: ['2-2-2', '3-1-2', ...],
     roles: {
-      Vanguard: ['Angela', 'Captain America', /* ... */],
-      Duelist: [/* ... */],
-      Strategist: [/* ... */],
+      Vanguard: ['Angela', 'Captain America', ...],
+      Duelist: [...],
+      Strategist: [...],
     },
   },
   valorant: {
@@ -119,10 +119,10 @@ export const GAMES = {
     unit: { one: 'agent', many: 'agents' },
     comps: false,
     roles: {
-      Duelist: ['Hush', 'Iso', /* ... */],
-      Initiator: [/* ... */],
-      Controller: [/* ... */],
-      Sentinel: [/* ... */],
+      Duelist: ['Hush', 'Iso', ...],
+      Initiator: [...],
+      Controller: [...],
+      Sentinel: [...],
     },
   },
 };
