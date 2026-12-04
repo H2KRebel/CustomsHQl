@@ -4,6 +4,8 @@ A web app for running **Marvel Rivals and Valorant custom games on stream**. Add
 
 It runs entirely in the browser: no accounts, no server, no database. Your players and settings are saved in the browser you use it in.
 
+**Live site: [customs-h-ql.vercel.app](https://customs-h-ql.vercel.app/)**. It works on any device with nothing to install. On a phone, "Add to Home Screen" gives it its own app icon.
+
 ## Features
 
 - **Two games**: switch between **Marvel Rivals** (6v6) and **Valorant** (5v5) at the top of the page. Each game has its own bans and rolls.
@@ -17,7 +19,9 @@ It runs entirely in the browser: no accounts, no server, no database. Your playe
 - **Re-roll one player** with 🎲. Their teammates keep their heroes and the comp still holds.
 - **Errors** if a team would end up with too many players (more than 6 in Marvel Rivals, 5 in Valorant).
 
-## Getting started
+## Running it locally
+
+To use CustomsHQ, just open the [live site](https://customs-h-ql.vercel.app/). You only need the steps below to work on the code or run your own copy.
 
 You need [Node.js](https://nodejs.org/) 20.9 or newer.
 
@@ -87,6 +91,7 @@ Everything is saved in your browser's local storage under keys starting with `cu
 
 - **Shared between games:** players, team locks and team names.
 - **Separate for each game:** bans, personal bans, comps (Marvel Rivals) and the last roll. Switching games never changes the other game's data.
+- **On the live site**, each visitor's data stays in their own browser and is never sent anywhere. Updates to the site keep it, because the storage keys don't change between versions.
 
 - Data is **per browser and per device**. Your phone and your PC each keep their own copy.
 - To start fresh, clear the site data for the page in your browser's settings.
@@ -101,11 +106,11 @@ export const GAMES = {
     name: 'Marvel Rivals',
     teamSize: 6,
     unit: { one: 'hero', many: 'heroes' },
-    compPresets: ['2-2-2', '3-1-2', /* ... */],
+    compPresets: ['2-2-2', '3-1-2', ...],
     roles: {
-      Vanguard: ['Angela', 'Captain America', /* ... */],
-      Duelist: [/* ... */],
-      Strategist: [/* ... */],
+      Vanguard: ['Angela', 'Captain America', ...],
+      Duelist: [...],
+      Strategist: [...],
     },
   },
   valorant: {
@@ -114,10 +119,10 @@ export const GAMES = {
     unit: { one: 'agent', many: 'agents' },
     comps: false,
     roles: {
-      Duelist: ['Hush', 'Iso', /* ... */],
-      Initiator: [/* ... */],
-      Controller: [/* ... */],
-      Sentinel: [/* ... */],
+      Duelist: ['Hush', 'Iso', ...],
+      Initiator: [...],
+      Controller: [...],
+      Sentinel: [...],
     },
   },
 };
@@ -162,7 +167,12 @@ npm run typecheck   # TypeScript check only
 
 ## Deploying
 
-The site is set up for [Vercel](https://vercel.com/). [`vercel.json`](vercel.json) tells Vercel the project is Next.js, so pushes deploy without changing any project settings.
+The [live site](https://customs-h-ql.vercel.app/) is hosted on [Vercel](https://vercel.com/) and deploys automatically:
+
+- **Pushing to `main`** updates the live site.
+- **Pushing to any other branch** (such as `First`) builds a separate preview link, so changes can be checked before they go live.
+
+[`vercel.json`](vercel.json) tells Vercel the project is Next.js, so no project settings need changing.
 
 Commits need an author email that belongs to the GitHub account linked to Vercel, or Vercel's free plan blocks the deployment.
 
